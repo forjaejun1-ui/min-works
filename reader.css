@@ -85,3 +85,28 @@ nav .active-site-summary .site-count-badge{font-size:10px;font-weight:850;color:
 .photos button.is-loading::before,.photos button.is-error::before{position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:#74836f;font-size:11px;font-weight:650;text-align:center}
 .photos button.is-loading::before{content:"사진 불러오는 중…"}
 .photos button.is-error::before{content:"사진을 불러올 수 없어요"}
+
+#openReportSearch{margin-left:auto;white-space:nowrap}
+.reader-selection{margin:0;padding:2px 4px;color:#53634e;font-size:12px;font-weight:700;line-height:1.45;overflow-wrap:anywhere}
+.reader-missing{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;flex:none;width:100%;min-height:44px;padding:7px 12px;border:1px solid #dfe8db;border-radius:12px;background:#edf3e9;color:#425d36;text-align:left;font:inherit;font-size:12px}
+.reader-missing.has-missing{background:#fbf4e8;border-color:#ead9bb;color:#664920}
+.reader-missing[hidden],.reader-selection[hidden]{display:none}
+#missingSiteCount{font-weight:800;white-space:nowrap}
+#missingSitePreview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reader-missing>span:last-child{font-size:20px;line-height:1}
+.reader-dialog{box-sizing:border-box;width:min(calc(100% - 28px),440px);height:fit-content;min-height:0;max-height:calc(100dvh - 32px);margin:auto;padding:18px;border:1px solid #dfe8db;border-radius:20px;background:#fff;color:#1f2b22;overflow:auto;box-shadow:0 14px 52px #10171236}
+.reader-dialog::backdrop{background:#10171282}
+.reader-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:0}
+.reader-dialog h2{margin:0;font-size:20px;letter-spacing:-.35px}
+.reader-dialog button,.reader-dialog input,.reader-dialog select{font:inherit}
+.reader-dialog button{min-height:44px;padding:0 12px;border:1px solid #dce5d6;border-radius:10px;background:#f3f7f0;color:#33492e;font-size:13px;font-weight:800}
+.reader-dialog form{display:grid;gap:12px}
+.reader-dialog label{display:grid;gap:6px;min-width:0;color:#41543c;font-size:13px;font-weight:700}
+.reader-search-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.reader-dialog input[type=date],.reader-dialog select{box-sizing:border-box;width:100%;min-width:0;max-width:none;min-height:44px;padding:7px;border:1px solid #dce5d6;border-radius:10px;background:#f7f9f6;color:#233020;font-size:16px}
+.reader-dialog p{margin:0;color:#5c6e54;font-size:12px;line-height:1.6}
+.reader-dialog button.reader-search-submit{background:#223428;color:white;border-color:#223428;font-size:15px}
+#reportSearchError{color:#9a4d27}
+#reportSearchError:empty{display:none}
+#missingSiteList{margin:10px 0 0;padding:0;list-style:none;border-top:1px solid #e5ebe2}
+#missingSiteList li{padding:11px 3px;border-bottom:1px solid #e5ebe2;font-size:14px;font-weight:650;overflow-wrap:anywhere}

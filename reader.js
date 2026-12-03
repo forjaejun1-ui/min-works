@@ -14,9 +14,87 @@ const number=value=>Number.isFinite(Number(value))&&value!==null&&value!==''?Num
 const pushParams=new URL(location.href).searchParams;
 let requestedReport=pushParams.get('report')||'';
 const requestedDate=pushParams.get('date');
-let selected=requestedReport&&[day(),day(-1)].includes(requestedDate)?requestedDate:day(),groups=[],siteIndex=0,reportIndex=0,busy=false,lastFingerprint='',lastToday=day();
+const isDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&new Date(value+'T12:00:00Z').toJSON()?.slice(0,10)===value;
+function quickSelection(preset){
+  const date=day(preset==='yesterday'?-1:0);
+  return {preset,from:date,to:date,site:'',basis:'registered'};
+}
+let selected=quickSelection('today');
+if(requestedReport&&isDate(requestedDate)&&requestedDate!==selected.from){
+  if(requestedDate===day(-1))selected=quickSelection('yesterday');
+  else selected={from:requestedDate,to:requestedDate,site:'',basis:'registered'};
+}
+let groups=[],siteIndex=0,reportIndex=0,lastFingerprint='',inFlight=null,snapshot=null,loadedToken='';
 let currentPhotos=[],photoIndex=0,suppressClickUntil=0,readTimer=null;
 const dayReports=new Map();
+const nav=$('nav');
+nav.setAttribute('aria-label','공사일보 조회');
+// The two published Plus entry pages can update at different times.
+nav.querySelector('.active-site-summary')?.remove();
+nav.insertAdjacentHTML('beforeend',`<button id="openReportSearch" type="button" aria-haspopup="dialog">기간·현장 검색</button>`);
+$('#notice').insertAdjacentHTML('beforebegin',`
+  <p id="readerSelection" class="reader-selection" aria-live="polite" hidden></p>
+  <button id="openMissingSites" class="reader-missing" type="button" aria-haspopup="dialog" hidden>
+    <span id="missingSiteCount"></span><span id="missingSitePreview"></span><span aria-hidden="true">›</span>
+  </button>`);
+$('main').insertAdjacentHTML('beforeend',`
+  <dialog id="reportSearchDialog" class="reader-dialog" aria-labelledby="reportSearchTitle">
+    <header><h2 id="reportSearchTitle">기간·현장 검색</h2><button id="closeReportSearch" type="button">닫기</button></header>
+    <form id="reportSearchForm">
+      <div class="reader-search-dates">
+        <label>시작일<input id="reportFrom" type="date" required></label>
+        <label>종료일<input id="reportTo" type="date" required></label>
+      </div>
+      <label>현장<select id="reportSite"><option value="">전체 현장</option></select></label>
+      <p>일보에 적힌 작업일로 검색해요.</p>
+      <p id="reportSearchError" role="alert"></p>
+      <button class="reader-search-submit" type="submit">검색</button>
+    </form>
+  </dialog>
+  <dialog id="missingSitesDialog" class="reader-dialog" aria-labelledby="missingSitesTitle">
+    <header><h2 id="missingSitesTitle">일보 미등록 현장</h2><button id="closeMissingSites" type="button">닫기</button></header>
+    <p id="missingSitesPeriod"></p>
+    <ul id="missingSiteList"></ul>
+  </dialog>`);
+const searchDialog=$('#reportSearchDialog'),missingDialog=$('#missingSitesDialog');
+const siteSelect=$('#reportSite'),fromInput=$('#reportFrom'),toInput=$('#reportTo');
+
+const dateRange=({from,to})=>from===to?from:`${from} ~ ${to}`;
+function updateSelection(result){
+  for(const name of ['today','yesterday']){
+    const button=$('#'+name),active=selected.preset===name;
+    button.classList.toggle('selected',active);
+    button.setAttribute('aria-pressed',String(active));
+  }
+  $('#openReportSearch').classList.toggle('selected',selected.basis==='work');
+  $('#summaryLabel').textContent=selected.preset==='today'?'오늘 올라온 공사일보':selected.preset==='yesterday'?'전일 올라온 공사일보':'공사일보 조회 결과';
+  const summary=$('#readerSelection');
+  summary.hidden=!!selected.preset;
+  if(!summary.hidden){
+    const basis=selected.basis==='work'?'작업일':'등록일';
+    summary.textContent=`${basis} ${dateRange(selected)} · ${selected.site||'전체 현장'}${result?' · '+result.reports.length+'건':''}`;
+  }
+}
+function updateSiteOptions(sites){
+  const value=siteSelect.value;
+  const names=value&&!sites.includes(value)?[value,...sites]:sites;
+  if(siteSelect.options.length===names.length+1&&names.every((name,index)=>siteSelect.options[index+1].value===name))return;
+  siteSelect.replaceChildren(new Option('전체 현장',''),...names.map(name=>new Option(name,name)));
+  siteSelect.value=value;
+}
+function showMissing(data){
+  const missing=data.missingSites;
+  const remaining=missing.length-2;
+  const preview=missing.slice(0,2).join(' · ');
+  $('#missingSiteCount').textContent=`일보 미등록 ${missing.length}곳`;
+  $('#missingSitePreview').textContent=preview?(preview+(remaining>0?` 외 ${remaining}곳`:'')):(data.trackedSiteCount?'대상 현장 모두 등록':'해당 기간 대상 현장 없음');
+  $('#missingSitesPeriod').textContent=`작업일 ${dateRange(selected)} 기준 · 대상 ${data.trackedSiteCount}곳 중 ${missing.length}곳 미등록`;
+  const names=missing.length?missing:[data.trackedSiteCount?'대상 현장 모두 등록됐어요.':'해당 기간에 공사 중인 현장이 없어요.'];
+  $('#missingSiteList').replaceChildren(...names.map(name=>{const item=document.createElement('li');item.textContent=name;return item}));
+  $('#openMissingSites').classList.toggle('has-missing',missing.length>0);
+  $('#openMissingSites').hidden=false;
+}
+
 const previewUrls=new Map();
 const previewDb=new Promise(resolve=>{
   if(!('indexedDB' in window))return resolve(null);
@@ -115,7 +193,7 @@ function processRows(processes){
 }
 function draw(direction=0){
   const report=current();pager();
-  if(!report){$('#reports').innerHTML='<div class="empty"><b>등록된 일보가 없습니다</b><span>날짜를 선택해 이전 일보를 확인하세요.</span></div>';return}
+  if(!report){$('#reports').innerHTML='<div class="empty"><b>조건에 맞는 일보가 없어요</b><span>기간이나 현장을 바꿔 조회해 보세요.</span></div>';return}
   const photos=(report.photos||[]).filter(photo=>safePhoto(photo.src));
   const progress=Math.min(100,Math.max(0,number(report.progress)??0));
   const group=groups[siteIndex];
@@ -124,8 +202,8 @@ function draw(direction=0){
     <div class="site-progress"><div><span>공정률</span><b>${progress}%</b><span class="today-total">금일 총인원 <strong>${number(report.totalPeople)??0}명</strong></span></div><div class="progress" role="progressbar" aria-label="현장 공정률" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${progress}%"></i></div></div>
     <div class="process-list" aria-label="공정별 작업내용과 인원"><div class="process-head"><span>공정</span><span>작업내용</span><span>금일</span><span>누계</span></div>${processRows(report.processes)}${report.note?`<p class="report-note"><b>특이사항</b> ${esc(report.note)}</p>`:''}</div>
     <div class="photos" aria-label="현장사진">${photos.slice(0,3).map((photo,index)=>`<button class="is-loading" data-photo="${index}" aria-label="${esc(report.site)} 사진 ${index+1} 보기"><img draggable="false" loading="${index?'lazy':'eager'}" decoding="async" ${index?'':'fetchpriority="high"'} data-source="${esc(safePhoto(photo.src))}" alt="현장사진 ${index+1}">${index===2&&photos.length>3?`<em>+${photos.length-2}</em>`:''}</button>`).join('')||'<small>등록된 사진 없음</small>'}</div>
-    <div class="meta"><span>${esc(report.author||'작성자 미등록')}</span><span>${esc(report.reportDate||'—')}</span></div>
-    ${group.reports.length>1?`<div class="report-bottom"><select id="reportSelect" aria-label="이 현장의 일보 선택">${group.reports.map((item,index)=>`<option value="${index}" ${index===reportIndex?'selected':''}>${index+1}번째 일보 · ${esc(item.author||item.time||'작성자 미등록')}</option>`).join('')}</select></div>`:''}
+    <div class="meta"><span>${esc(report.author||'작성자 미등록')}</span><span>작업일 ${esc(report.workDate||report.reportDate||'—')}</span></div>
+    ${group.reports.length>1?`<div class="report-bottom"><select id="reportSelect" aria-label="이 현장의 일보 선택">${group.reports.map((item,index)=>`<option value="${index}" ${index===reportIndex?'selected':''}>${esc([item.workDate||item.reportDate,item.author,item.time].filter(Boolean).join(' · ')||`${index+1}번째 일보`)}</option>`).join('')}</select></div>`:''}
   </article>`;
   $('#reportSelect')?.addEventListener('change',event=>{reportIndex=Number(event.target.value);closePhotos();draw()});
   $('#reports').querySelectorAll('.process-row').forEach(row=>row.onclick=()=>{
@@ -139,16 +217,15 @@ function draw(direction=0){
   markVisible();
 }
 function render(data){
-  const oldSite=groups[siteIndex]?.key,oldId=current()?.id,bySite=new Map();
+  const oldSite=groups[siteIndex]?.key,oldKey=current()?reportKey(current()):null,bySite=new Map();
   for(const report of data.reports||[]){const key=report.site||'현장 미등록';if(!bySite.has(key))bySite.set(key,{key,reports:[]});bySite.get(key).reports.push(report)}
   groups=[...bySite.values()];
   siteIndex=Math.max(0,groups.findIndex(group=>group.key===oldSite));
-  reportIndex=Math.max(0,groups[siteIndex]?.reports.findIndex(report=>report.id===oldId)??0);
-  if(requestedReport){const index=groups.findIndex(g=>g.reports.some(r=>r.id===requestedReport));if(index>=0){siteIndex=index;reportIndex=groups[index].reports.findIndex(r=>r.id===requestedReport)}else $('#notice').textContent='이 일보는 삭제되었거나 오늘·전일 조회 범위를 벗어났어요.';requestedReport='';const u=new URL(location.href);u.searchParams.delete('report');u.searchParams.delete('date');history.replaceState(null,'',u)}
-  $('#today').classList.toggle('selected',selected===day());$('#yesterday').classList.toggle('selected',selected===day(-1));
+  reportIndex=Math.max(0,groups[siteIndex]?.reports.findIndex(report=>reportKey(report)===oldKey)??0);
+  if(requestedReport){const index=groups.findIndex(g=>g.reports.some(r=>r.id===requestedReport));if(index>=0){siteIndex=index;reportIndex=groups[index].reports.findIndex(r=>r.id===requestedReport)}else $('#notice').textContent='알림에 연결된 일보를 찾을 수 없어요.';requestedReport='';const u=new URL(location.href);u.searchParams.delete('report');u.searchParams.delete('date');history.replaceState(null,'',u)}
   draw();
   if($('#photoDialog').open){
-    if(current()?.id!==oldId)closePhotos();
+    if(!current()||reportKey(current())!==oldKey)closePhotos();
     else{
       const src=currentPhotos[photoIndex]?.src;
       currentPhotos=(current().photos||[]).filter(photo=>safePhoto(photo.src));
@@ -165,56 +242,97 @@ async function showPhoto(){
   $('#prevPhoto').disabled=photoIndex===0;$('#nextPhoto').disabled=photoIndex===currentPhotos.length-1;
   const cached=await cachedPreview(src);if(currentPhotos[photoIndex]?.src===src&&$('#photoDialog').open)$('#largePhoto').src=cached||src;
 }
-async function fetchDay(date,token,signal){
-  const response=await fetch(API+'/daily-reader?date='+encodeURIComponent(date),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal});
-  if(!response.ok){
-    if([401,403].includes(response.status))window.MINWORKS_PLUS_AUTH?.check();
-    throw Error(response.status===403?'관리자가 지정한 계정만 열람할 수 있습니다.':response.status===401?'로그인이 만료되었습니다. 다시 연결해 주세요.':'연결이 끊겼습니다. 마지막 조회 자료를 표시합니다.');
-  }
-  return response.json();
-}
 async function load(){
-  if(busy||!window.MINWORKS_PLUS_READY)return;
-  busy=true;$('#refresh').disabled=true;
-  const requested=selected;
+  if(!window.MINWORKS_PLUS_READY)return;
+  if(selected.preset){
+    const todaySelection=quickSelection(selected.preset);
+    if(selected.from!==todaySelection.from)return select(todaySelection);
+  }
   const token=localStorage.getItem(SESSION_KEY);
+  if(!token)return;
+  if(inFlight?.selection===selected&&inFlight.token===token)return;
+  inFlight?.controller.abort();
+  if(loadedToken!==token){
+    loadedToken=token;snapshot=null;dayReports.clear();syncSeenScope();updateUnread();
+    siteSelect.value='';updateSiteOptions([]);
+    if(searchDialog.open)searchDialog.close();
+    updateSelection();showLoading();
+  }
+  const selection=selected;
   const controller=new AbortController();
+  const request={selection,token,controller};
+  const isCurrent=()=>request===inFlight&&selection===selected&&localStorage.getItem(SESSION_KEY)===token&&window.MINWORKS_PLUS_READY;
+  inFlight=request;
+  $('#refresh').disabled=true;
   const timeout=setTimeout(()=>controller.abort(),15000);
   try{
-    if(!token){clear();$('#reports').innerHTML='<div class="empty"><b>로그인이 필요합니다</b><span>직원 기기를 연결해 주세요.</span></div>';$('#sync').textContent='로그인 대기';return}
-    syncSeenScope();
-    const dates=[...new Set([requested,day(),day(-1)])];
-    const responses=await Promise.all(dates.map(date=>fetchDay(date,token,controller.signal)));
-    if(selected!==requested||localStorage.getItem(SESSION_KEY)!==token||!window.MINWORKS_PLUS_READY)return;
-    const byDate=new Map(dates.map((date,index)=>[date,responses[index]]));
-    for(const [date,data] of byDate)dayReports.set(date,data.reports||[]);
-    pruneHistory();
-    const todayData=byDate.get(day());
-    const active=number(todayData?.activeSiteCount);
-    $('#activeSiteCount').textContent=active===null?'—':`+${active.toLocaleString('ko-KR')}`;
-    updateUnread();
-    const data=byDate.get(requested),fingerprint=JSON.stringify(data);
+    const {from,to,site,basis}=selection;
+    const params=new URLSearchParams({from,to,basis});
+    if(site)params.set('site',site);
+    if(snapshot){params.set('since',String(snapshot.version));params.set('asOf',snapshot.asOf)}
+    const response=await fetch(API+'/daily-reader/search?'+params,{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controller.signal});
+    if(!isCurrent())return;
+    if([401,403].includes(response.status)){
+      if(searchDialog.open)searchDialog.close();
+      if($('#photoDownloadDialog').open)$('#photoDownloadDialog').close();
+      snapshot=null;showLoading();
+      window.MINWORKS_PLUS_AUTH?.check();
+      throw Error(response.status===403?'민웍스+ 이용 권한을 확인해 주세요.':'로그인이 만료됐어요. 다시 연결해 주세요.');
+    }
+    if(!response.ok)throw Error('일보를 불러오지 못했어요.');
+    const data=await response.json();
+    if(!isCurrent())return;
     $('#notice').textContent='';
-    if(fingerprint!==lastFingerprint){render(data);lastFingerprint=fingerprint}
+    if(!data.unchanged){
+      snapshot={version:data.version,asOf:data.asOf};
+      for(const [date,reports] of Object.entries(data.recent))dayReports.set(date,reports);
+      pruneHistory();updateUnread();
+      updateSiteOptions(data.sites);showMissing(data);updateSelection(data);
+      const fingerprint=JSON.stringify(data.reports);
+      if(fingerprint!==lastFingerprint){render(data);lastFingerprint=fingerprint}
+    }
     $('#sync').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' 갱신';
   }catch(error){
-    if(localStorage.getItem(SESSION_KEY)===token&&window.MINWORKS_PLUS_READY){
-      $('#notice').textContent=error instanceof TypeError||controller.signal.aborted?'연결이 끊겼습니다. 마지막 조회 자료를 표시합니다.':error.message;
+    if(isCurrent()){
+      const message=error instanceof TypeError||controller.signal.aborted?'서버에 연결하지 못했어요.':error.message;
+      $('#notice').textContent=message+(snapshot?' 마지막 조회 자료를 표시해요.':'');
+      if(!snapshot)$('#reports').innerHTML='<div class="empty"><b>일보를 불러오지 못했어요</b><span>상단의 새로고침을 눌러 다시 시도해 주세요.</span></div>';
       $('#sync').textContent='연결 확인 필요';
     }
   }finally{
-    clearTimeout(timeout);controller.abort();busy=false;$('#refresh').disabled=false;
-    if(selected!==requested||localStorage.getItem(SESSION_KEY)!==token)load();
+    clearTimeout(timeout);
+    if(inFlight===request){inFlight=null;$('#refresh').disabled=false}
   }
 }
-function select(date){
-  selected=[day(),day(-1)].includes(date)?date:day();
-  date=selected;
-  $('#today').classList.toggle('selected',date===day());
-  $('#yesterday').classList.toggle('selected',date===day(-1));
-  $('#summaryLabel').textContent=date===day()?'오늘 현장 보고':date===day(-1)?'전일 현장 보고':date+' 현장 보고';
-  clear();load();
+function showLoading(){
+  if(missingDialog.open)missingDialog.close();
+  $('#openMissingSites').hidden=true;
+  $('#notice').textContent='';
+  $('#sync').textContent='일보 불러오는 중';
+  clear();
+  $('#reports').innerHTML='<div class="empty" role="status"><span>공사일보 불러오는 중…</span></div>';
 }
+function select(next){
+  if(next.preset===selected.preset&&next.from===selected.from&&next.to===selected.to&&next.site===selected.site&&next.basis===selected.basis)return load();
+  selected=next;snapshot=null;requestedReport='';
+  updateSelection();showLoading();load();
+}
+$('#openReportSearch').onclick=()=>{
+  fromInput.value=selected.from;toInput.value=selected.to;siteSelect.value=selected.site;
+  $('#reportSearchError').textContent='';searchDialog.showModal();
+};
+$('#closeReportSearch').onclick=()=>searchDialog.close();
+$('#openMissingSites').onclick=()=>missingDialog.showModal();
+$('#closeMissingSites').onclick=()=>missingDialog.close();
+$('#reportSearchForm').onsubmit=event=>{
+  event.preventDefault();
+  const from=fromInput.value,to=toInput.value,site=siteSelect.value;
+  if(!isDate(from)||!isDate(to)||from>to){
+    $('#reportSearchError').textContent='종료일을 시작일과 같거나 이후로 선택해 주세요.';
+    toInput.focus();return;
+  }
+  searchDialog.close();select({from,to,site,basis:'work'});
+};
 const surface=$('#reports');
 function attachSwipe(element,change,threshold){
   let start=null;
@@ -237,7 +355,7 @@ surface.addEventListener('click',event=>{if(Date.now()<suppressClickUntil){event
 surface.addEventListener('dragstart',event=>event.preventDefault());
 surface.addEventListener('keydown',event=>{if(event.target.closest('select'))return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();move(event.key==='ArrowRight'?1:-1)}});
 $('#prevSite').onclick=()=>move(-1);$('#nextSite').onclick=()=>move(1);
-$('#today').onclick=()=>select(day());$('#yesterday').onclick=()=>select(day(-1));
+$('#today').onclick=()=>select(quickSelection('today'));$('#yesterday').onclick=()=>select(quickSelection('yesterday'));
 $('#refresh').onclick=load;
 $('#closePhoto').onclick=closePhotos;
 $('#prevPhoto').onclick=()=>{if(photoIndex>0){photoIndex--;showPhoto()}};
@@ -272,7 +390,7 @@ async function downloadPhotos(all){
     if(!indices.length)throw Error('저장할 사진이 없어요.');
     const files=[];
     for(const index of indices){downloadStatus.textContent=`사진 ${files.length+1} / ${indices.length} 준비 중`;files.push(await photoFile(currentPhotos[index],index))}
-    if(all)saveBlob(zipPhotos(files),`민웍스_현장사진_${selected}.zip`);
+    if(all)saveBlob(zipPhotos(files),`민웍스_현장사진_${current()?.workDate||selected.from}.zip`);
     else saveBlob(files[0].blob,files[0].name);
     downloadDialog.close();
   }catch(error){downloadStatus.textContent=error.message||'사진 저장에 실패했어요. 다시 시도해 주세요.'}
@@ -282,9 +400,9 @@ $('#downloadCurrent').onclick=()=>downloadPhotos(false);
 $('#downloadAll').onclick=()=>downloadPhotos(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 window.addEventListener('storage',event=>{if(event.key===SESSION_KEY){syncSeenScope();load()}else if(event.key===seenScope){seen=readSeen();updateUnread()}});
-setInterval(()=>{if(document.hidden)return;const today=day();if(today!==lastToday){const wasToday=selected===lastToday;lastToday=today;if(wasToday||![today,day(-1)].includes(selected))return select(today)}load()},15000);
+setInterval(()=>{if(!document.hidden)load()},15000);
 window.addEventListener('minworks:plus-ready',load);
-select(selected);
+updateSelection();showLoading();load();
 
 const photoStage=$('.photo-stage');
 attachSwipe(photoStage,delta=>{const next=photoIndex+delta;if(next>=0&&next<currentPhotos.length){photoIndex=next;showPhoto()}},45);
