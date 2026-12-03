@@ -77,17 +77,55 @@
       .map(cleanOuter).join('');
   }
   function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[]}catch{return[]}}
+  const storedPhotos=photos=>photos.map(({src,type,size,id})=>({src,type,size,id}));
+  async function recoverUploadedPhoto(id){
+    const deadline=Date.now()+14000;
+    do{
+      const {response,data}=await request('/files/upload-status/'+id);
+      if(response.status===404)return null;
+      if(response.status===200 && data.id===id && data.url)return data;
+      if(response.status!==202)throw Error(data.error||'사진 저장 상태를 확인하지 못했습니다.');
+      saveProgress('앞서 올린 사진 확인 중…');
+      await new Promise(resolve=>setTimeout(resolve,1400));
+    }while(Date.now()<deadline);
+    throw Error('이전 사진이 아직 서버에 저장 중입니다. 잠시 후 이어 올리기를 눌러주세요.');
+  }
+  async function uploadReportPhoto(photo,site){
+    const file=photo.file;
+    let data=uploadedPhotos.get(file);
+    if(!data&&photo.uploadKey&&photo.attempted)data=await recoverUploadedPhoto(photo.uploadKey);
+    if(!data){
+      // Read restored file bytes before writing upload status, which can replace the IndexedDB Blob reference on WebKit.
+      const bodyFile=photo.uploadKey?new File([await file.arrayBuffer()],file.name,{type:file.type,lastModified:file.lastModified}):file;
+      if(photo.uploadKey)await window.MIN_WORKS_BATCH?.photoUploadStarted(photo.uploadKey);
+      const form=new FormData();
+      form.append('file',bodyFile,bodyFile.name);form.append('site',site);form.append('category','report');
+      if(photo.uploadKey)form.append('uploadId',photo.uploadKey);
+      const result=await request('/files',{method:'POST',form});
+      if(result.data.pending&&photo.uploadKey){
+        data=await recoverUploadedPhoto(photo.uploadKey);
+        if(!data)throw Error('사진 저장을 완료하지 못했습니다. 이어 올리기를 눌러주세요.');
+      }else{
+        if(!result.response.ok)throw Error(result.data.error||'사진을 회사 저장소에 저장하지 못했습니다.');
+        data=result.data;
+      }
+      if(!data.id||!data.url)throw Error('사진 저장 결과를 확인하지 못했습니다.');
+      uploadedPhotos.set(file,data);
+    }
+    if(photo.uploadKey)await window.MIN_WORKS_BATCH?.photoUploadFinished(photo.uploadKey,data);
+    return data;
+  }
   async function uploadPendingPhotos(newCard){
     const cards=newCard?[newCard]:[...document.querySelectorAll('.report-card')],total=cards.reduce((n,c)=>n+(c.reportPhotos||[]).filter(p=>p.file instanceof File).length,0);let done=0;
     for(const card of cards){const photos=Array.isArray(card.reportPhotos)?card.reportPhotos:[];
-      for(const photo of photos){if(!(photo.file instanceof File))continue;const file=photo.file;saveProgress('사진 저장 중…',10+Math.round(75*done/total));let data=uploadedPhotos.get(file);
-        if(!data){const form=new FormData();form.append('file',file,file.name);form.append('site',card.dataset.site||'');form.append('category','report');const result=await request('/files',{method:'POST',form});data=result.data;if(!result.response.ok)throw new Error(data.error||'사진을 회사 저장소에 저장하지 못했습니다.');if(!data.id||!data.url)throw new Error('사진 저장 결과를 확인하지 못했습니다.');uploadedPhotos.set(file,data)}
+      for(const photo of photos){if(!(photo.file instanceof File))continue;saveProgress('사진 저장 중…',10+Math.round(75*done/total));
+        const data=await uploadReportPhoto(photo,card.dataset.site||'');
         if(!window.MIN_WORKS_TRANSACTION&&String(photo.src).startsWith('blob:'))URL.revokeObjectURL(photo.src);photo.src=data.url;photo.size=data.size;photo.id=data.id;delete photo.file;done++;saveProgress('사진 저장 중…',10+Math.round(75*done/total));
       }
-      card.dataset.cloudProcesses=JSON.stringify(card.reportProcesses||[]);card.dataset.cloudPhotos=JSON.stringify(photos.map(({file,...photo})=>photo));
+      card.dataset.cloudProcesses=JSON.stringify(card.reportProcesses||[]);card.dataset.cloudPhotos=JSON.stringify(storedPhotos(photos));
     }
   }
-  function capture(){document.querySelectorAll('.report-card').forEach(card=>{card.dataset.cloudProcesses=JSON.stringify(card.reportProcesses||[]);card.dataset.cloudPhotos=JSON.stringify((card.reportPhotos||[]).map(({file,...photo})=>photo))});return{
+  function capture(){document.querySelectorAll('.report-card').forEach(card=>{card.dataset.cloudProcesses=JSON.stringify(card.reportProcesses||[]);card.dataset.cloudPhotos=JSON.stringify(storedPhotos(card.reportPhotos||[]))});return{
     ...baseline,
     vendorDirectory:(()=>{try{return JSON.parse(localStorage.getItem('minWorksVendorDirectoryV1')||'null')||undefined}catch{return undefined}})(),
     siteCards:[...document.querySelectorAll('.site-list .site-card')].map(cleanOuter).join(''),
@@ -348,7 +386,7 @@ function openPhotoPicker(input){const connection=navigator.connection||navigator
 const photoSourceSheet=document.createElement('div');photoSourceSheet.className='photo-source-sheet';photoSourceSheet.innerHTML='<div class="photo-source-backdrop"></div><section><header><div><b>사진 추가</b><small>추가할 방법을 선택하세요.</small></div><button type="button" aria-label="닫기">×</button></header><button type="button" data-photo-source="camera"><span class="material-symbols-rounded">photo_camera</span><div><b>카메라로 촬영</b><small>지금 바로 사진을 찍습니다.</small></div></button><button type="button" data-photo-source="gallery"><span class="material-symbols-rounded">photo_library</span><div><b>갤러리에서 선택</b><small>휴대폰에 저장된 사진을 고릅니다.</small></div></button></section>';document.body.appendChild(photoSourceSheet);
 let activePhotoInput=null,activePhotoMeta=null;
 function closePhotoSourceSheet(){photoSourceSheet.classList.remove('show')}
-function choosePhotoSource(input,containerId,countId,type){activePhotoInput=input;activePhotoMeta={containerId,countId,type};photoSourceSheet.classList.add('show')}
+function choosePhotoSource(input,type){activePhotoInput=input;activePhotoMeta=type;photoSourceSheet.classList.add('show')}
 photoSourceSheet.querySelector('header button').addEventListener('click',closePhotoSourceSheet);photoSourceSheet.querySelector('.photo-source-backdrop').addEventListener('click',closePhotoSourceSheet);
 photoSourceSheet.querySelector('[data-photo-source="gallery"]').addEventListener('click',()=>{closePhotoSourceSheet();if(activePhotoInput)openPhotoPicker(activePhotoInput)});
 const reportCameraInput=document.createElement('input');
@@ -359,20 +397,20 @@ reportCameraInput.hidden=true;
 document.body.appendChild(reportCameraInput);
 let cameraPhotoMeta=null;
 reportCameraInput.addEventListener('change',()=>{
-  if(cameraPhotoMeta)addPhotoPreviews(reportCameraInput,cameraPhotoMeta.containerId,cameraPhotoMeta.countId,cameraPhotoMeta.type);
+  if(cameraPhotoMeta)addReportPhotoSelection(reportCameraInput,cameraPhotoMeta);
 });
 photoSourceSheet.querySelector('[data-photo-source="camera"]').addEventListener('click',()=>{
   closePhotoSourceSheet();
   if(!activePhotoMeta)return;
-  cameraPhotoMeta={...activePhotoMeta};
+  cameraPhotoMeta=activePhotoMeta;
   openPhotoPicker(reportCameraInput);
 });
-document.getElementById('tbmGalleryBtn').addEventListener('click',()=>choosePhotoSource(tbmGalleryInput,'tbmPreview','tbmPhotoCount','TBM 사진'));
-document.getElementById('progressPhotoAdd').addEventListener('click',()=>choosePhotoSource(progressGalleryInput,'progressPreview','progressPhotoCount','진행사진'));
+document.getElementById('tbmGalleryBtn').addEventListener('click',()=>choosePhotoSource(tbmGalleryInput,'TBM 사진'));
+document.getElementById('progressPhotoAdd').addEventListener('click',()=>choosePhotoSource(progressGalleryInput,'진행사진'));
 const REPORT_PHOTO_LIMIT = 5 * 1024 * 1024;
 const reportPhotoTypes = new Set(['image/jpeg','image/png','image/webp']);
 const heicBrands = new Set(['heic','heix','hevc','hevx','heim','heis','hevm','hevs','mif1','msf1']);
-let pendingReportPhotos = Promise.resolve(true);
+
 
 function loadReportImage(blob) {
   return new Promise((resolve,reject)=>{
@@ -452,48 +490,13 @@ async function preparePhotoFile(file){
     canvas.width=canvas.height=1;
   }
 }
-function addPhotoPreviews(input,containerId,countId,type){
-  const container=document.getElementById(containerId);
-  const originals=Array.from(input.files||[]);
+function addReportPhotoSelection(input,type){
+  const files=Array.from(input.files||[]);
   input.value='';
-  if(!originals.length)return pendingReportPhotos;
-  const previous=pendingReportPhotos;
-  preparingReportPhotos++;
-  const generation=reportPhotoSelectionVersion;
-  pendingReportPhotos=previous.then(async()=>{
-    let added=0,failed=false;
-    for(const original of originals){
-      try{
-        const file=await preparePhotoFile(original);
-        if(generation!==reportPhotoSelectionVersion)break;
-        const card=document.createElement('div'),photoUrl=URL.createObjectURL(file);
-        card.className='uploaded-photo';
-        card.style.backgroundImage=`url("${photoUrl}")`;
-        card.dataset.photoSrc=photoUrl;card.dataset.photoType=type;card.dataset.photoSize=String(file.size);
-        card.photoFile=file;
-        card.innerHTML='<button type="button" aria-label="사진 삭제">×</button><small></small>';
-        card.querySelector('small').textContent=type;
-        card.querySelector('button').addEventListener('click',()=>{
-          URL.revokeObjectURL(card.dataset.photoSrc);card.remove();updatePhotoCount(containerId,countId);
-        });
-        container.appendChild(card);
-        added++;
-      }catch(error){
-        if(generation!==reportPhotoSelectionVersion)break;
-        failed=true;
-        notify(`${original.name || '사진'} · ${error.message}`);
-      }
-    }
-    updatePhotoCount(containerId,countId);
-    if(added&&!failed)notify(type+'을 추가했습니다.');
-    return !failed;
-  }).finally(()=>preparingReportPhotos--);
-  return pendingReportPhotos;
+  if(files.length)window.MIN_WORKS_BATCH?.addPhotos(files,type);
 }
-let reportPhotoSelectionVersion=0,preparingReportPhotos=0;
-function updatePhotoCount(containerId,countId){const count=document.querySelectorAll(`#${containerId} .uploaded-photo, #${containerId} .photo.sample`).length;document.getElementById(countId).textContent=count+'장'}
-tbmGalleryInput.addEventListener('change',()=>addPhotoPreviews(tbmGalleryInput,'tbmPreview','tbmPhotoCount','TBM 사진'));
-progressGalleryInput.addEventListener('change',()=>addPhotoPreviews(progressGalleryInput,'progressPreview','progressPhotoCount','진행사진'));
+tbmGalleryInput.addEventListener('change',()=>addReportPhotoSelection(tbmGalleryInput,'TBM 사진'));
+progressGalleryInput.addEventListener('change',()=>addReportPhotoSelection(progressGalleryInput,'진행사진'));
 const modal=document.getElementById('modal');
 ['newSiteBtn','newSiteBtn2'].forEach(id=>document.getElementById(id).addEventListener('click',()=>modal.classList.add('show')));
 document.getElementById('modalClose').addEventListener('click',()=>modal.classList.remove('show'));

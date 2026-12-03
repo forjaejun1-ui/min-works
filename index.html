@@ -51,7 +51,7 @@
 <link rel="stylesheet" href="ui-foundation.css?v=57" />
 <link rel="stylesheet" href="ui-modern.css?v=57" />
 <link rel="stylesheet" href="ui-linear.css?v=57" />
-<link rel="stylesheet" href="report-update.css?v=process111"><link rel="stylesheet" href="documents-update.css?v=57"><link rel="stylesheet" href="safety-forms.css?v=docs20"><link rel="stylesheet" href="safety-native.css?v=photo107"><link rel="stylesheet" href="mobile-update.css?v=mobile112"><link rel="stylesheet" href="storage-buy-guide.css?v=storage101" />
+<link rel="stylesheet" href="report-update.css?v=resume116"><link rel="stylesheet" href="documents-update.css?v=57"><link rel="stylesheet" href="safety-forms.css?v=docs20"><link rel="stylesheet" href="safety-native.css?v=photo107"><link rel="stylesheet" href="mobile-update.css?v=mobile112"><link rel="stylesheet" href="storage-buy-guide.css?v=storage101" />
 <link rel="stylesheet" href="push-notifications.css?v=save103"><link rel="stylesheet" href="employee-account.css?v=login104"></head>
 <body class="ui-v54 auth-pending">
   <div class="mw-splash" id="mwSplash" role="status" aria-label="MIN WORKS 불러오는 중">
@@ -150,7 +150,7 @@
       <section class="view" id="dailyView">
         <div class="section-title daily-section-actions"><div class="title-actions"><button class="export-site-btn" id="exportSiteBtn" hidden><span class="material-symbols-rounded">download</span>현장 자료 내보내기</button><button class="primary" id="openDailyEditor"><span class="material-symbols-rounded">edit_note</span> 공사일보 작성하기</button></div></div>
         <div class="daily-list-screen" id="dailyListScreen"><div class="daily-list-tools"><div class="daily-filter"><button class="active">전체 현장</button><button>연세대학교</button><button>에잇세컨즈</button><button>알뜰주유소</button><button>힐스테이트</button></div><span>완료된 일보는 작성자만 수정할 수 있습니다.</span></div><div class="date-group"><h3>2026년 8월 20일 <em>오늘</em></h3><div class="completed-reports" id="todayReports"><button class="report-card" data-author="김재준" data-site="연세대학교 고를샘"><span class="report-file-icon"><span class="material-symbols-rounded">description</span></span><div><small>연세대학교 고를샘</small><b>8월 20일 공사일보</b><p>목공 3명 · 타일 4명 · 사진 6장</p></div><div class="report-author"><span>작성자</span><b>김재준 부장</b><em class="owner-mark">내 일보</em></div><span class="report-status">작성 완료</span></button><button class="report-card" data-author="박민수" data-site="에잇세컨즈 AK분당점"><span class="report-file-icon"><span class="material-symbols-rounded">description</span></span><div><small>에잇세컨즈 AK분당점</small><b>8월 20일 공사일보</b><p>가구 4명 · 사인 2명 · 사진 8장</p></div><div class="report-author"><span>작성자</span><b>박민수 과장</b><em>현장소장</em></div><span class="report-status">작성 완료</span></button><button class="report-card" data-author="이성호" data-site="알뜰주유소 시설개선"><span class="report-file-icon"><span class="material-symbols-rounded">description</span></span><div><small>알뜰주유소 시설개선</small><b>8월 20일 공사일보</b><p>시설물 5명 · 도장 2명 · 사진 4장</p></div><div class="report-author"><span>작성자</span><b>이성호 과장</b><em>현장소장</em></div><span class="report-status">작성 완료</span></button></div></div><div class="date-group"><h3>2026년 8월 19일</h3><div class="completed-reports"><button class="report-card" data-author="최준혁" data-site="힐스테이트 아산 커뮤니티"><span class="report-file-icon"><span class="material-symbols-rounded">description</span></span><div><small>힐스테이트 아산 커뮤니티</small><b>8월 19일 공사일보</b><p>천장 5명 · 설비 3명 · 사진 7장</p></div><div class="report-author"><span>작성자</span><b>최준혁 대리</b><em>현장소장</em></div><span class="report-status">작성 완료</span></button></div></div></div>
-        <div class="daily-editor" id="dailyEditor" hidden><div class="editor-head"><button id="closeDailyEditor"><span class="material-symbols-rounded">arrow_back</span></button><div><small>작성자</small><h3>새 공사일보 작성</h3></div><span class="draft-state">작성 중</span></div>
+        <div class="daily-editor" id="dailyEditor" hidden><div class="editor-head"><button id="closeDailyEditor"><span class="material-symbols-rounded">arrow_back</span></button><div><small>작성자</small><h3>새 공사일보 작성</h3></div><span class="draft-state" role="status">작성 중</span></div>
         <form class="daily-form panel" id="dailyForm">
           <div class="form-grid two"><label>현장<select><option value="" disabled selected>현장 목록을 불러오는 중입니다.</option></select></label><label>작업일<input type="date"></label></div>
           <div class="form-section process-section"><div class="label-row"><h3>공정별 작업 현황</h3><small>기본 1개 · 필요시 추가</small></div><div class="process-head"><span>공정</span><span>금일인원</span><span>누계인원</span><span>작업내용</span></div><div class="process-rows" id="processRows">
@@ -296,10 +296,11 @@
 <link rel="stylesheet" href="qa-assistant.css?v=qa97" />
 <template id="companyAppScripts">
   <script src="employee-account.js?v=login105"></script>
-  <script src="app-latest.js?v=mobile115"></script>
+  <script src="app-latest.js?v=resume116"></script>
   <script src="vendor-integration.js?v=region106"></script>
   <script src="ui-experience.js?v=staff94"></script>
-  <script src="report-update.js?v=mobile115"></script>
+  <script src="report-draft-store.js?v=resume116"></script>
+  <script src="report-update.js?v=resume116"></script>
   <script src="documents-update.js?v=mobile112"></script>
   <script src="safety-enhancements.js?v=ios113"></script>
   <script src="safety-engine.js?v=field109"></script>

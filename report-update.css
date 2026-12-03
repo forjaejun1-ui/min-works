@@ -126,3 +126,7 @@ body.ui-v54 #riskView .risk-in-progress{display:inline-flex;align-items:center;j
 .report-process-list button{display:block;width:100%;min-height:38px;padding:8px 10px;border:0;border-radius:7px;background:#fff;color:#252c23;text-align:left;font:inherit;font-size:14px;cursor:pointer}
 .report-process-list button:hover,.report-process-list [aria-selected=true]{background:#edf5e3;color:#335619}
 @media(pointer:coarse){.report-process-list button{min-height:44px}}
+.daily-editor .editor-head .draft-state{max-width:48%;white-space:normal;text-align:right;line-height:1.4}
+.daily-editor .uploaded-photo.draft-photo-placeholder{background-color:#e7ece5;background-image:none}
+.daily-editor .uploaded-photo[data-upload-state="uploaded"] small{background:#245e3d;color:#fff}
+.daily-editor .uploaded-photo[data-upload-state="retry"] small{background:#8b451b;color:#fff}
