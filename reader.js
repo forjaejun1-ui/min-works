@@ -3,7 +3,11 @@ const API='https://min-works-api.forjaejun.workers.dev';
 const SESSION_KEY='minWorksSessionV1';
 const $=selector=>document.querySelector(selector);
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const day=(offset=0)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(Date.now()+offset*86400000));
+const dayFormat=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+function day(offset=0){
+  const parts=Object.fromEntries(dayFormat.formatToParts(new Date(Date.now()+offset*86400000)).map(part=>[part.type,part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 const safePhoto=src=>{try{const url=new URL(src,location.href);return /^data:image\/(png|jpeg|webp|gif);/i.test(src)||url.protocol==='https:'||url.origin===location.origin?src:''}catch{return''}};
 const number=value=>Number.isFinite(Number(value))&&value!==null&&value!==''?Number(value):null;
 
@@ -161,8 +165,8 @@ async function showPhoto(){
   $('#prevPhoto').disabled=photoIndex===0;$('#nextPhoto').disabled=photoIndex===currentPhotos.length-1;
   const cached=await cachedPreview(src);if(currentPhotos[photoIndex]?.src===src&&$('#photoDialog').open)$('#largePhoto').src=cached||src;
 }
-async function fetchDay(date,token){
-  const response=await fetch(API+'/daily-reader?date='+encodeURIComponent(date),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+async function fetchDay(date,token,signal){
+  const response=await fetch(API+'/daily-reader?date='+encodeURIComponent(date),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal});
   if(!response.ok){
     if([401,403].includes(response.status))window.MINWORKS_PLUS_AUTH?.check();
     throw Error(response.status===403?'관리자가 지정한 계정만 열람할 수 있습니다.':response.status===401?'로그인이 만료되었습니다. 다시 연결해 주세요.':'연결이 끊겼습니다. 마지막 조회 자료를 표시합니다.');
@@ -173,13 +177,15 @@ async function load(){
   if(busy||!window.MINWORKS_PLUS_READY)return;
   busy=true;$('#refresh').disabled=true;
   const requested=selected;
+  const token=localStorage.getItem(SESSION_KEY);
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),15000);
   try{
-    const token=localStorage.getItem(SESSION_KEY);
     if(!token){clear();$('#reports').innerHTML='<div class="empty"><b>로그인이 필요합니다</b><span>직원 기기를 연결해 주세요.</span></div>';$('#sync').textContent='로그인 대기';return}
     syncSeenScope();
     const dates=[...new Set([requested,day(),day(-1)])];
-    const responses=await Promise.all(dates.map(date=>fetchDay(date,token)));
-    if(selected!==requested)return;
+    const responses=await Promise.all(dates.map(date=>fetchDay(date,token,controller.signal)));
+    if(selected!==requested||localStorage.getItem(SESSION_KEY)!==token||!window.MINWORKS_PLUS_READY)return;
     const byDate=new Map(dates.map((date,index)=>[date,responses[index]]));
     for(const [date,data] of byDate)dayReports.set(date,data.reports||[]);
     pruneHistory();
@@ -191,8 +197,15 @@ async function load(){
     $('#notice').textContent='';
     if(fingerprint!==lastFingerprint){render(data);lastFingerprint=fingerprint}
     $('#sync').textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})+' 갱신';
-  }catch(error){$('#notice').textContent=error.message;$('#sync').textContent='연결 확인 필요'}
-  finally{busy=false;$('#refresh').disabled=false;if(selected!==requested)load()}
+  }catch(error){
+    if(localStorage.getItem(SESSION_KEY)===token&&window.MINWORKS_PLUS_READY){
+      $('#notice').textContent=error instanceof TypeError||controller.signal.aborted?'연결이 끊겼습니다. 마지막 조회 자료를 표시합니다.':error.message;
+      $('#sync').textContent='연결 확인 필요';
+    }
+  }finally{
+    clearTimeout(timeout);controller.abort();busy=false;$('#refresh').disabled=false;
+    if(selected!==requested||localStorage.getItem(SESSION_KEY)!==token)load();
+  }
 }
 function select(date){
   selected=[day(),day(-1)].includes(date)?date:day();
@@ -277,5 +290,5 @@ const photoStage=$('.photo-stage');
 attachSwipe(photoStage,delta=>{const next=photoIndex+delta;if(next>=0&&next<currentPhotos.length){photoIndex=next;showPhoto()}},45);
 photoStage.addEventListener('dragstart',event=>event.preventDefault());
 $('#photoDialog').addEventListener('keydown',event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();const next=photoIndex+(event.key==='ArrowRight'?1:-1);if(next>=0&&next<currentPhotos.length){photoIndex=next;showPhoto()}}});
-if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname))navigator.serviceWorker.register(location.pathname.startsWith('/min-works-plus/')?'/min-works-plus/sw.js':'/min-works/sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&!['localhost','127.0.0.1'].includes(location.hostname))navigator.serviceWorker.register(location.pathname.startsWith('/min-works-plus/')?'/min-works-plus/sw.js':'/min-works/sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();

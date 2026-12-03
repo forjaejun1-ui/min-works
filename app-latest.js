@@ -60,10 +60,25 @@
       throw error;
     }
   }
-  function cleanOuter(node){const clone=node.cloneNode(true);clone.querySelectorAll('.site-record-actions,.report-record-actions,.record-edit-button,.record-delete-button').forEach(item=>item.remove());clone.hidden=false;clone.removeAttribute('style');return clone.outerHTML}
+  function cleanOuter(node){
+    const clone=node.cloneNode(true);
+    clone.querySelectorAll('.site-record-actions,.report-record-actions,.record-edit-button,.record-delete-button,.card-check-summary,.report-pdf-action').forEach(item=>item.remove());
+    clone.querySelectorAll('.site-manager,.recent-report-link,.owner-mark').forEach(item=>{
+      item.textContent='';item.removeAttribute('disabled');item.removeAttribute('title');
+    });
+    clone.hidden=false;clone.removeAttribute('style');
+    return clone.outerHTML;
+  }
+  function serializedReports(){
+    return [...document.querySelectorAll('.report-card')]
+      .sort((a,b)=>(b.dataset.reportDate||'').localeCompare(a.dataset.reportDate||'')||
+        (b.dataset.createdAt||'').localeCompare(a.dataset.createdAt||'')||
+        (a.dataset.recordId||'').localeCompare(b.dataset.recordId||''))
+      .map(cleanOuter).join('');
+  }
   function readArray(key){try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[]}catch{return[]}}
-  async function uploadPendingPhotos(){
-    const cards=[...document.querySelectorAll('.report-card')],total=cards.reduce((n,c)=>n+(c.reportPhotos||[]).filter(p=>p.file instanceof File).length,0);let done=0;
+  async function uploadPendingPhotos(newCard){
+    const cards=newCard?[newCard]:[...document.querySelectorAll('.report-card')],total=cards.reduce((n,c)=>n+(c.reportPhotos||[]).filter(p=>p.file instanceof File).length,0);let done=0;
     for(const card of cards){const photos=Array.isArray(card.reportPhotos)?card.reportPhotos:[];
       for(const photo of photos){if(!(photo.file instanceof File))continue;const file=photo.file;saveProgress('사진 저장 중…',10+Math.round(75*done/total));let data=uploadedPhotos.get(file);
         if(!data){const form=new FormData();form.append('file',file,file.name);form.append('site',card.dataset.site||'');form.append('category','report');const result=await request('/files',{method:'POST',form});data=result.data;if(!result.response.ok)throw new Error(data.error||'사진을 회사 저장소에 저장하지 못했습니다.');if(!data.id||!data.url)throw new Error('사진 저장 결과를 확인하지 못했습니다.');uploadedPhotos.set(file,data)}
@@ -77,7 +92,7 @@
     vendorDirectory:(()=>{try{return JSON.parse(localStorage.getItem('minWorksVendorDirectoryV1')||'null')||undefined}catch{return undefined}})(),
     siteCards:[...document.querySelectorAll('.site-list .site-card')].map(cleanOuter).join(''),
     siteRows:[...document.querySelectorAll('.site-table-row')].map(cleanOuter).join(''),
-    reports:[...document.querySelectorAll('.report-card')].map(cleanOuter).join(''),
+    reports:serializedReports(),
     issues:[...document.querySelectorAll('.issue-detail-card')].map(cleanOuter).join(''),
     constructionReports:Object.fromEntries(['minworks-imports-v1','minworks-evaluations-v1','minworks-vendors-v1'].map(key=>{try{return[key,JSON.parse(localStorage.getItem(key)||(key.includes('evaluations')?'{}':'[]'))]}catch{return[key,key.includes('evaluations')?{}:[]]}})),safetyRecords:readArray('SafetyRecordsV1'),tbmReports:readArray('minWorksTbmRecordsV1'),payments:readArray('minWorksPlannedPaymentsV2'),receivables:readArray('minWorksReceivablesV2'),qaBoard:(()=>{try{return JSON.parse(localStorage.getItem('minWorksQaBoardV1')||'{"posts":[],"plans":[]}')}catch{return{posts:[],plans:[]}}})(),savedAt:new Date().toISOString()
   }}
@@ -96,8 +111,9 @@
     document.body.appendChild(button);
   }
   async function pull(showUpdate=true){
-    const {response,data}=await request('/company-state');
+    const {response,data}=await request(showUpdate?`/company-state?since=${version}`:'/company-state');
     if(!response.ok||!Number.isInteger(data.version))throw new Error(data.error||'회사 자료를 불러오지 못했습니다.');
+    if(data.unchanged)return data;
     if(showUpdate && data.version>version && !saving && !dirty && !isEditing()){
       const latest=data.payload;
       const otherKeys=new Set([...Object.keys(baseline),...Object.keys(latest||{})]);
@@ -117,7 +133,7 @@
           document.querySelectorAll('.report-card').forEach(node=>node.remove());
           target.append(...reports);
           window.MIN_WORKS_BATCH.refresh();
-          rendered.reports=capture().reports;
+          rendered.reports=serializedReports();
         }
         cache(latest,data.version);
         document.getElementById('companyUpdateButton')?.remove();
@@ -126,32 +142,43 @@
     return data;
   }
   async function insertReport(card){
-    const html=cleanOuter(card);
-    let source={payload:baseline,version};
-    for(let attempt=0;attempt<3;attempt++){
-      const previous=source.payload || {};
-      const holder=document.createElement('div');
-      holder.innerHTML=previous.reports || '';
-      const existing=[...holder.children].find(node=>node.dataset.recordId===card.dataset.recordId);
-      if(existing){
-        if(existing.dataset.createdAt!==card.dataset.createdAt||existing.dataset.author!==card.dataset.author)throw Error('일보 번호가 겹쳤습니다. 작성 내용을 유지합니다.');
-        if(existing.dataset.note!==card.dataset.note || existing.dataset.reportDate!==card.dataset.reportDate ||
-           existing.dataset.cloudProcesses!==card.dataset.cloudProcesses || existing.dataset.cloudPhotos!==card.dataset.cloudPhotos)
-          throw Error('같은 번호의 일보가 이미 저장되어 내용이 달라졌습니다. 저장된 일보를 확인해 주세요.');
-        if(source.version!==version)offerUpdate();
-        return;
-      }
-      const next={...previous,reports:(previous.reports || '')+html,savedAt:new Date().toISOString()};
-      const {response,data}=await writeSnapshot(next,source.version);
-      if(response.ok){
-        if(source.version===version)cache(next,data.version);
-        else offerUpdate(); // Other sections on screen still represent the older version.
-        return;
-      }
-      if(response.status!==409)throw Error(data.error||'공사일보를 저장하지 못했습니다.');
-      source=await pull(false);
+    const report={
+      id:card.dataset.recordId, site:card.dataset.site, reportDate:card.dataset.reportDate,
+      createdAt:card.dataset.createdAt, note:card.dataset.note,
+      processes:card.reportProcesses.map(({name,today,work})=>({name,today,work})),
+      photos:card.reportPhotos.map(({id,type})=>({id,type}))
+    };
+    saveProgress('일보 저장 중…',90);
+    const send=()=>request('/daily-reports',{method:'POST',json:report});
+    let result;
+    try{result=await send();}
+    catch(error){
+      // The same report number lets the server confirm a write whose response was lost.
+      if(!(error instanceof TypeError)&&error.code!=='SAVE_TIMEOUT')throw error;
     }
-    throw Error('회사 자료가 연속으로 변경됐습니다. 등록을 다시 눌러주세요.');
+    if(!result||result.response.status>=500||(result.response.ok&&result.data.reportId!==report.id)){
+      saveProgress('저장 결과 확인 중…',96);
+      result=await send();
+    }
+    const {response,data}=result;
+    if(!response.ok||data.reportId!==report.id||!Number.isInteger(data.version)){
+      throw Error(data.error||'일보 저장 결과를 확인하지 못했습니다. 같은 내용으로 다시 등록해 주세요.');
+    }
+    if(typeof data.reportHtml==='string'){
+      const template=document.createElement('template');
+      template.innerHTML=data.reportHtml;
+      const saved=template.content.firstElementChild;
+      if(saved?.dataset.recordId===report.id){
+        Object.assign(card.dataset,saved.dataset);
+        card.reportProcesses=JSON.parse(saved.dataset.cloudProcesses);
+        card.reportPhotos=JSON.parse(saved.dataset.cloudPhotos);
+      }
+      if(data.fromVersion===version){
+        cache({...baseline,reports:(baseline.reports||'')+data.reportHtml,savedAt:data.savedAt},data.version);
+        return;
+      }
+    }
+    if(data.version!==version)offerUpdate();
   }
   function differs(a,b){return JSON.stringify(a)!==JSON.stringify(b);}
   async function save(explicit=false,newCard=null){
@@ -161,11 +188,11 @@
     const pendingChanges=dirty;
     saving=true;dirty=false;
     try{
-      await uploadPendingPhotos();
+      await uploadPendingPhotos(newCard);
       if(!explicit&&window.MIN_WORKS_TRANSACTION)return;
       if(newCard){
         await insertReport(newCard);
-        rendered.reports=[...document.querySelectorAll('.report-card')].map(cleanOuter).join('');
+        rendered.reports=serializedReports();
         if(pendingChanges)dirty=true;
       }else{
         if(window.minWorksSectionStorageFull){
@@ -204,7 +231,27 @@
   function queue(){if(window.MIN_WORKS_TRANSACTION)return;if(!started||document.body.classList.contains('auth-pending'))return;dirty=true;if(saving)return;clearTimeout(timer);timer=setTimeout(save,900)}
   window.MIN_WORKS_CLOUD={saveNow:async(newCard=null)=>{if(!started)await init();const until=Date.now()+30000;if(saving)saveProgress('이전 저장 완료 기다리는 중…');while(saving){if(Date.now()>until)throw new Error("이전 저장을 기다리는 중입니다. 잠시 뒤 다시 저장하세요.");await new Promise(r=>setTimeout(r,100));}return save(true,newCard);}};
   window.addEventListener('minworks:qa-changed',queue);
-  function startObservers(){if(started)return;started=true;['.site-list','.site-table','#dailyListScreen','#issuesView','#mwPaymentList','#mwReceivableList'].forEach(selector=>{const node=document.querySelector(selector);if(node)new MutationObserver(queue).observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['data-progress','data-status','data-comments','data-due','data-checks','data-issue-owner']})});document.addEventListener('click',event=>{if(event.target.closest('#savePayment,#saveReceivable,#mwSavePayment,#mwSaveReceivable,#saveIssue,#saveIssueOwnerChange,#createSite,#deleteIssue,#toggleIssueStatus,#addIssueComment,#checkReport,[data-site-edit],[data-site-delete],.record-edit-button,.record-delete-button'))setTimeout(queue,100)});setInterval(async()=>{if(document.hidden||saving||dirty||!token())return;try{await pull(true)}catch{}},15000)}
+  let polling=false;
+  async function poll(){
+    if(document.hidden||isEditing()||saving||dirty||polling||!token())return;
+    polling=true;
+    try{await pull(true);}catch{/* A later check can recover without disturbing the current screen. */}
+    finally{polling=false;}
+  }
+  function startObservers(){
+    if(started)return;
+    started=true;
+    ['.site-list','.site-table','#dailyListScreen','#issuesView','#mwPaymentList','#mwReceivableList'].forEach(selector=>{
+      const node=document.querySelector(selector);
+      if(node)new MutationObserver(queue).observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['data-progress','data-status','data-comments','data-due','data-checks','data-issue-owner']});
+    });
+    document.addEventListener('click',event=>{
+      if(event.target.closest('#savePayment,#saveReceivable,#mwSavePayment,#mwSaveReceivable,#saveIssue,#saveIssueOwnerChange,#createSite,#deleteIssue,#toggleIssueStatus,#addIssueComment,#checkReport,[data-site-edit],[data-site-delete],.record-edit-button,.record-delete-button'))setTimeout(queue,100);
+    });
+    document.addEventListener('visibilitychange',poll);
+    window.addEventListener('online',poll);
+    setInterval(poll,15000);
+  }
   let connecting, rendered;
   function init(){
     if(started)return Promise.resolve();
@@ -604,7 +651,10 @@ function recordId(element,type){
 function removeReportCard(card){const group=card.closest('.date-group');card.remove();if(group&&!group.querySelector('.report-card'))group.remove()}
 function syncSiteIssueAlerts(){document.querySelectorAll('[data-issue-site]').forEach(alert=>{const site=alert.dataset.issueSite;if(![...document.querySelectorAll('.issue-detail-card')].some(card=>card.dataset.issueCard===site))alert.closest('span').innerHTML='<em class="status ok">이슈 없음</em>'})}
 function refreshAfterRecordDelete(){window.MIN_WORKS_BATCH?.queueRefresh();renderCardCheckSummaries();updateSiteManagersFromReports();updateRecentReportLinks();refreshIssueSummary();syncSiteIssueAlerts();window.refreshProjectStatuses?.();window.refreshMinWorksSummary?.()}
-function canDeleteReport(card){const user=window.MIN_WORKS_USER;return user?.role==='admin'||card?.dataset.author===currentUser}
+function canDeleteReport(card){
+  const user=window.MIN_WORKS_USER;
+  return user?.role==='admin'||Boolean(user&&card&&(card.dataset.authorId?card.dataset.authorId===user.id:card.dataset.author===currentUser));
+}
 const reportDeleteButton=document.createElement('button');
 reportDeleteButton.type='button';reportDeleteButton.id='deleteReport';reportDeleteButton.className='record-delete-button';
 reportDeleteButton.innerHTML='<span class="material-symbols-rounded">delete</span>일보 삭제';
@@ -2323,10 +2373,11 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     try {
       if (sessionToken) {
         const session = await api('/session');
-        if (session.ok) return unlock(session.user);
+        if (session.ok && session.user) return unlock(session.user);
         if (session.plusEnabled) { location.replace('./reader.html'); return; }
         if (session.pending) return showPendingApproval();
-        clearToken();
+        if (session.loginRequired) clearToken();
+        else return showFatal(session.error || '로그인 상태를 확인하지 못했습니다. 다시 연결해 주세요.');
       }
       const status = await api('/setup-status', { auth: false });
       showSignIn(Boolean(status.setupRequired));
@@ -2653,6 +2704,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
         headers,
         body: options.body ? JSON.stringify(options.body) : undefined,
         signal: controller.signal,
+        cache: 'no-store',
       });
     } catch (error) {
       if (error.name === 'AbortError') throw new Error('서버 응답이 늦습니다. 잠시 후 다시 연결해 주세요.');
@@ -2663,6 +2715,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     let result;
     try { result = await response.json(); }
     catch (_) { result = { error: '서버 응답을 확인하지 못했습니다.' }; }
+    if(path==='/session' && (response.status>=500 || response.status===429)) throw Error(result.error || '서버 응답을 확인하지 못했습니다.');
     if (response.status === 401 && options.auth !== false && path !== '/session') clearToken();
     return { ...result, ok: response.ok && result.ok !== false };
   }
@@ -2692,7 +2745,11 @@ window.MIN_WORKS_CONFIG = Object.freeze({
   function showFatal(message) {
     const content = document.getElementById('authContent');
     content.innerHTML = `<h1>연결 확인 필요</h1><p class="auth-copy">${escapeHtml(message)}</p><button class="auth-submit" id="retrySecurity">다시 연결</button>`;
-    document.getElementById('retrySecurity').addEventListener('click', () => location.reload());
+    document.getElementById('retrySecurity').addEventListener('click', event => {
+      event.currentTarget.disabled=true;
+      event.currentTarget.textContent='연결 확인 중…';
+      initSecurity();
+    });
   }
 
   function formatDate(timestamp) {

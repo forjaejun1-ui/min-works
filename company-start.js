@@ -18,19 +18,25 @@
     const token = localStorage.getItem('minWorksSessionV1');
     window.minWorksBootHadToken = Boolean(token);
     if (token && !window.MIN_WORKS_TEST) {
+      let cached;
+      try { cached = JSON.parse(localStorage.getItem('minWorksCloudSnapshotV1') || 'null'); } catch {}
+      const hasCache = Number.isInteger(cached?.version) && cached?.payload;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
+      const timer = setTimeout(() => controller.abort(), hasCache ? 8000 : 25000);
       try {
-        const response = await fetch('https://min-works-api.forjaejun.workers.dev/company-state', {
+        const url = 'https://min-works-api.forjaejun.workers.dev/company-state' + (hasCache ? '?since=' + cached.version : '');
+        const response = await fetch(url, {
           headers: {Authorization: 'Bearer ' + token}, cache: 'no-store', signal: controller.signal
         });
         if (response.ok && localStorage.getItem('minWorksSessionV1') === token) {
-          const snapshot = await response.json();
+          let snapshot = await response.json();
+          if (snapshot.unchanged && hasCache && snapshot.version === cached.version) snapshot = cached;
           if (Number.isInteger(snapshot.version) && (snapshot.payload || snapshot.version === 0)) {
             window.minWorksInitialSnapshot = snapshot;
-            try {
-              localStorage.setItem('minWorksCloudSnapshotV1', JSON.stringify(snapshot));
-            } catch { /* The boot snapshot stays available even when device storage is full. */ }
+            if(snapshot !== cached) {
+              try { localStorage.setItem('minWorksCloudSnapshotV1', JSON.stringify(snapshot)); }
+              catch { /* The boot snapshot stays available even when device storage is full. */ }
+            }
           }
         }
       } catch { /* Offline startup uses the last device copy. */ }
