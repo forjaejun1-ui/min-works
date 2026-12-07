@@ -1316,6 +1316,14 @@ window.MIN_WORKS_TBM_TOOL={
  data(){syncHiddenFromDocument();saveState();const state=loadState();return {...state,site:state.siteNameInput||'',writeDate:state.dateInput||'',schema:'tbm-tool-v23'}},
  print(){syncHiddenFromDocument();renderHeader();renderContent();saveState();window.print()},
  validate(){const input=document.getElementById('docSiteNameInput');input.required=true;return input.reportValidity()},
+ applyMySignature(name,img){
+  /* 설정 > 내 서명: 참석자 명단에 내 이름이 있고 서명칸이 비어 있으면 저장된 서명을 넣음 */
+  const key=String(name||"").replace(/\s+/g,"");if(key.length<2||!/^data:image\/png/.test(img||""))return false;
+  let changed=false;
+  document.querySelectorAll(".name-input").forEach(x=>{const i=Number(x.dataset.n);if(!signatures[i]&&x.value.replace(/\s+/g,"").includes(key)){signatures[i]={img,date:localTodayISO(),at:Date.now(),mine:true};changed=true;}});
+  if(changed){renderSignatures();saveState();}
+  return changed;
+ },
  applyContext(site){if(!site)return;document.getElementById('docSiteNameInput').value=site.name||'';document.getElementById('docCompanyInput').value=site.company||'(주)민커뮤니케이션';syncHiddenFromDocument();renderHeader();saveState()}
 };
 const weatherSelect=document.getElementById('integratedWeather'),temperature=document.getElementById('integratedTemp');weatherSelect.value=selectedWeather;temperature.value=document.getElementById('tempInput').value;weatherSelect.addEventListener('change',()=>{selectedWeather=weatherSelect.value;renderHeader();saveState()});temperature.addEventListener('input',()=>{document.getElementById('tempInput').value=temperature.value;renderHeader();saveState()});
