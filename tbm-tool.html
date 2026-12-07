@@ -493,6 +493,26 @@ body{background:linear-gradient(135deg,#f8f9fa,#eff1f4)!important}
   }
 }
 
+/* v2.3: 휴대폰 현장 서명 (서명칸 터치 → 전체화면 서명패드) */
+.sign-cell{padding:0!important}
+.sign-slot{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:40px;margin:0;padding:2px;border:0;background:transparent;cursor:pointer;font:inherit;color:#9aa3ad;-webkit-tap-highlight-color:rgba(118,157,44,.18);touch-action:manipulation}
+.sign-slot:hover{background:#f5f8ef}
+.sign-slot:focus-visible{outline:2px solid #769d2c;outline-offset:-2px}
+.sign-hint{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border:1px dashed #c3cab9;border-radius:6px;padding:3px 8px;background:#fafbf8}
+.sign-img{display:block;max-width:100%;max-height:38px;width:auto;height:auto;object-fit:contain;pointer-events:none}
+.sign-old-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 0;padding:8px 10px;border:1px solid #e6c97a;border-radius:8px;background:#fff8e6;color:#6b5410;font-size:12px;font-weight:600}
+.sign-old-note[hidden]{display:none}
+.sign-old-note button{border:1px solid #c9a646;background:#fff;border-radius:6px;padding:4px 10px;font:inherit;font-weight:700;color:#6b5410;cursor:pointer}
+.sign-tools{float:right;font-weight:600}
+.sign-tools button{border:1px solid #c8cdd4;background:#fff;border-radius:5px;padding:2px 8px;font:inherit;font-size:11px;color:#555;cursor:pointer}
+.sign-tools button[hidden]{display:none}
+@media print{
+  .sign-hint,.sign-tools,.sign-old-note{display:none!important}
+  .att-row td.sign-cell{padding:.2mm!important}
+  .sign-slot{min-height:0!important;padding:0!important;height:5.6mm!important}
+  .sign-img{max-height:5.6mm!important}
+}
+
 </style>
 <style>@media screen{.ui-actionbar{display:none!important}.app{max-width:none!important;margin:0!important;padding:8px!important;grid-template-columns:180px minmax(0,1fr)}.workspace{overflow:auto}.sheet{box-shadow:none!important}.ui-settings{position:sticky;top:8px}}@media screen and (max-width:900px){.app{grid-template-columns:1fr}.ui-settings{position:static!important;max-height:210px;overflow:auto}.workspace{width:100%}}</style><style>@media screen{html,body{height:auto!important;min-height:0!important}.app{min-height:0!important;height:auto!important;align-items:start}.toolbar.ui-settings{height:auto!important;min-height:0!important;max-height:none!important}.workspace{padding-bottom:12px!important}.tbm-weather-editor{margin-top:18px;display:grid;gap:6px;color:#fff;font-size:12px}.tbm-weather-editor select,.tbm-weather-editor input{width:100%;min-height:36px;padding:6px;border-radius:6px;border:1px solid #ccc}}</style><style>@media screen{
 .toolbar.ui-settings{padding:12px!important;gap:8px!important;margin-bottom:12px!important}
@@ -590,7 +610,7 @@ button.process-row:focus-visible{outline:2px solid #769d2c;outline-offset:1px}
  <col style="width:9.6%"><col style="width:11.6%"><col style="width:11.8%">
  <col style="width:9.6%"><col style="width:11.6%"><col style="width:12.8%">
 </colgroup>
-<tr><td class="attend-title" colspan="9">■ 참석자 확인&nbsp;&nbsp;&nbsp;※ TBM에 참여하지 않은 작업자를 확인하여 참석 유도</td></tr>
+<tr><td class="attend-title" colspan="9"><span class="sign-tools"><button type="button" id="signClearAllBtn" hidden>서명 모두 지우기</button></span>■ 참석자 확인&nbsp;&nbsp;&nbsp;※ TBM에 참여하지 않은 작업자를 확인하여 참석 유도<div class="sign-old-note" id="signOldNote" hidden></div></td></tr>
 <tr>
  <td class="attend-head">연번</td><td class="attend-head">이 름</td><td class="attend-head">서 명</td>
  <td class="attend-head">연번</td><td class="attend-head">이 름</td><td class="attend-head">서 명</td>
@@ -669,7 +689,9 @@ function saveState(){
  ids.forEach(id=>st[id]=document.getElementById(id)?.value||"");
  st.names=Array(30).fill("");
  document.querySelectorAll(".name-input").forEach(x=>{st.names[Number(x.dataset.n)]=x.value;});
- localStorage.setItem("SafetyV27:TBMToolV23",JSON.stringify(st));
+ st.signs=signatures.map(x=>x&&x.img?{img:x.img,date:x.date||"",at:x.at||0}:null);
+ try{localStorage.setItem("SafetyV27:TBMToolV23",JSON.stringify(st));}
+ catch(e){alert("이 기기 저장공간이 부족해 저장하지 못했습니다. 오래된 자료를 정리한 뒤 다시 시도해 주세요.");}
  if(window.parent!==window)window.parent.dispatchEvent(new CustomEvent("minworks:tbm-input"));
 }
 
@@ -977,12 +999,13 @@ function makeAttendees(){
  for(let r=0;r<10;r++){
    const n1=r+1, n2=r+11, n3=r+21;
    h+=`<tr class="att-row">
-    <td>${n1}</td><td><input class="name-input" data-n="${n1-1}" tabindex="${n1}" type="text"></td><td class="sign-blank"></td>
-    <td>${n2}</td><td><input class="name-input" data-n="${n2-1}" tabindex="${n2}" type="text"></td><td class="sign-blank"></td>
-    <td>${n3}</td><td><input class="name-input" data-n="${n3-1}" tabindex="${n3}" type="text"></td><td class="sign-blank"></td>
+    <td>${n1}</td><td><input class="name-input" data-n="${n1-1}" tabindex="${n1}" type="text"></td>${signCellHtml(n1-1)}
+    <td>${n2}</td><td><input class="name-input" data-n="${n2-1}" tabindex="${n2}" type="text"></td>${signCellHtml(n2-1)}
+    <td>${n3}</td><td><input class="name-input" data-n="${n3-1}" tabindex="${n3}" type="text"></td>${signCellHtml(n3-1)}
    </tr>`;
  }
  document.getElementById("attendeeRows").innerHTML=h;
+ document.querySelectorAll(".sign-slot").forEach(b=>b.addEventListener("click",()=>TBM_SIGN.open(Number(b.dataset.sign))));
  const inputs=[...document.querySelectorAll(".name-input")];
  inputs.forEach(x=>{
    x.addEventListener("input",saveState);
@@ -1001,6 +1024,246 @@ function makeAttendees(){
    });
  });
 }
+/* v2.3: 휴대폰 현장 서명
+   - 서명칸을 누르면 전체화면 서명패드가 열리고, 손가락·펜·마우스로 서명합니다.
+   - 서명은 작은 PNG로 줄여 TBM 자료(이 기기 브라우저)에 함께 저장되고 출력물 서명칸에 들어갑니다. */
+let signatures=Array(30).fill(null);
+function signCellHtml(i){
+ return `<td class="sign-blank sign-cell"><button type="button" class="sign-slot" data-sign="${i}" aria-label="${i+1}번 서명하기"><span class="sign-hint">서명</span></button></td>`;
+}
+function signDateLabel(iso){
+ if(!iso)return "이전 날짜";
+ const [,m,d]=iso.split("-");
+ return `${Number(m)}월 ${Number(d)}일`;
+}
+function renderSignatures(){
+ document.querySelectorAll(".sign-slot").forEach(b=>{
+   const i=Number(b.dataset.sign), sg=signatures[i];
+   const name=document.querySelector(`.name-input[data-n="${i}"]`)?.value||"";
+   b.innerHTML=sg?`<img class="sign-img" alt="${esc((name||(i+1)+"번")+" 서명")}" src="${sg.img}">`:'<span class="sign-hint">서명</span>';
+   b.setAttribute("aria-label",`${i+1}번 ${sg?"서명 다시 하기":"서명하기"}`);
+ });
+ const count=signatures.filter(Boolean).length;
+ const clearBtn=document.getElementById("signClearAllBtn");
+ if(clearBtn){clearBtn.hidden=!count;clearBtn.onclick=()=>{if(confirm(`서명 ${count}개를 모두 지울까요? 이름은 그대로 남습니다.`)){signatures=Array(30).fill(null);renderSignatures();saveState();}};}
+ const today=localTodayISO();
+ const old=signatures.filter(x=>x&&x.date!==today);
+ const note=document.getElementById("signOldNote");
+ if(note){
+   note.hidden=!old.length;
+   if(old.length){
+     const dates=[...new Set(old.map(x=>signDateLabel(x.date)))].join(", ");
+     note.innerHTML=`<span>${esc(dates)}에 받은 서명 ${old.length}개가 남아 있습니다. 오늘 새로 TBM을 하면 지우고 다시 받아 주세요.</span><button type="button">이전 서명 지우기</button>`;
+     note.querySelector("button").onclick=()=>{signatures=signatures.map(x=>x&&x.date===today?x:null);renderSignatures();saveState();};
+   }
+ }
+}
+
+const TBM_SIGN=(()=>{
+ const STYLE_ID="mwSignPadStyleV1";
+ const CSS=`
+.mw-sign-overlay{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;width:100%;height:100%;height:100dvh;background:#f3f4f1;color:#16181b;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;box-sizing:border-box;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.mw-sign-overlay *{box-sizing:border-box}
+.mw-sign-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.mw-sign-no{font-size:19px;font-weight:800;white-space:nowrap}
+.mw-sign-name{display:flex;align-items:center;gap:6px;flex:1 1 180px;min-width:0;font-size:14px;font-weight:700}
+.mw-sign-name input{flex:1;min-width:0;height:44px;border:1.5px solid #b9c1ad;border-radius:10px;padding:0 12px;font:inherit;font-size:18px;font-weight:700;background:#fff;color:#111;-webkit-user-select:text;user-select:text}
+.mw-sign-name input:focus{outline:none;border-color:#769d2c;box-shadow:0 0 0 3px rgba(118,157,44,.2)}
+.mw-sign-x{height:44px;min-width:64px;border:1px solid #c8cdd4;border-radius:10px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#444}
+.mw-sign-pad{position:relative;flex:1 1 auto;min-height:140px;border:2px solid #9fb07f;border-radius:14px;background:#fff;overflow:hidden;touch-action:none}
+.mw-sign-pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.mw-sign-guide{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#b3b9ae;font-size:20px;font-weight:700;pointer-events:none;padding:0 12px}
+.mw-sign-line{position:absolute;left:8%;right:8%;bottom:24%;border-bottom:2px dashed #d5dacd;pointer-events:none}
+.mw-sign-line:before{content:"✕";position:absolute;left:-4px;bottom:4px;color:#c5cbbd;font-size:18px}
+.mw-sign-msg{min-height:22px;margin-top:6px;text-align:center;font-size:14px;font-weight:700;color:#b42318}
+.mw-sign-actions{display:flex;gap:8px}
+.mw-sign-actions button{flex:1;min-width:0;height:54px;padding:0 6px;white-space:nowrap;letter-spacing:-.02em;border-radius:12px;border:1px solid #c8cdd4;background:#fff;font:inherit;font-size:16px;font-weight:800;color:#333}
+.mw-sign-actions [data-act=save]{background:#5e782e;border-color:#5e782e;color:#fff}
+.mw-sign-actions [data-act=next]{background:#edf5d9;border-color:#a8c76b;color:#3f5a17}
+.mw-sign-actions [data-act=delete]{flex:0 0 auto;padding:0 12px;color:#b42318;border-color:#f0c4bf}
+.mw-sign-actions button:disabled{opacity:.45}
+@media (orientation:landscape) and (max-height:520px){
+ .mw-sign-top{margin-bottom:6px;flex-wrap:nowrap}.mw-sign-no{font-size:16px}
+ .mw-sign-name input,.mw-sign-x{height:38px}.mw-sign-actions button{height:44px;font-size:15px}.mw-sign-msg{min-height:16px;margin-top:3px;font-size:12px}
+}`;
+ let ui=null, index=-1, strokes=[], cur=null, activeId=null, frame={w:0,h:0}, savedOverflow="";
+
+ function hostWindow(){
+   try{if(window.parent!==window&&window.parent.document&&window.parent.document.body)return window.parent;}catch(e){}
+   return window;
+ }
+ function build(){
+   const win=hostWindow(), doc=win.document;
+   if(!doc.getElementById(STYLE_ID)){
+     const st=doc.createElement("style");st.id=STYLE_ID;st.textContent=CSS;doc.head.appendChild(st);
+   }
+   const root=doc.createElement("div");
+   root.className="mw-sign-overlay";
+   root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","참석자 서명");
+   root.innerHTML=`<div class="mw-sign-top"><div class="mw-sign-no"></div><label class="mw-sign-name"><span>이름</span><input type="text" autocomplete="off" enterkeyhint="done" placeholder="이름 입력"></label><button type="button" class="mw-sign-x">닫기</button></div>
+<div class="mw-sign-pad"><div class="mw-sign-line"></div><div class="mw-sign-guide">여기에 손가락으로 서명해 주세요</div><canvas></canvas></div>
+<div class="mw-sign-msg" aria-live="polite"></div>
+<div class="mw-sign-actions"><button type="button" data-act="delete">서명 삭제</button><button type="button" data-act="clear">다시 쓰기</button><button type="button" data-act="next">저장·다음 사람</button><button type="button" data-act="save">저장</button></div>`;
+   const q=s=>root.querySelector(s);
+   ui={win,doc,root,pad:q(".mw-sign-pad"),canvas:q("canvas"),guide:q(".mw-sign-guide"),no:q(".mw-sign-no"),name:q(".mw-sign-name input"),msg:q(".mw-sign-msg"),
+       del:q('[data-act=delete]'),clear:q('[data-act=clear]'),save:q('[data-act=save]'),next:q('[data-act=next]'),close:q(".mw-sign-x")};
+   ui.ctx=ui.canvas.getContext("2d");
+   ui.close.onclick=close;
+   ui.clear.onclick=()=>{strokes=[];redraw();say("");};
+   ui.del.onclick=()=>{signatures[index]=null;renderSignatures();saveState();close();};
+   ui.save.onclick=()=>commit(false);
+   ui.next.onclick=()=>commit(true);
+   ui.name.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();ui.name.blur();}});
+   root.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
+   bindPointer();
+   const onResize=()=>{if(ui&&ui.root.isConnected)fit();};
+   win.addEventListener("resize",onResize);
+   win.addEventListener("orientationchange",()=>setTimeout(onResize,250));
+   if(win.ResizeObserver)new win.ResizeObserver(onResize).observe(ui.pad);
+ }
+ function say(t){if(ui)ui.msg.textContent=t||"";}
+ function point(clientX,clientY){
+   const r=ui.canvas.getBoundingClientRect();
+   return [clientX-r.left,clientY-r.top];
+ }
+ function lineWidth(){return Math.max(2.6,Math.min(5,Math.min(frame.w,frame.h)/70));}
+ /* 화면 회전·키보드로 서명판 크기가 바뀌어도 서명이 찌그러지지 않도록, 획마다 그릴 때의 판 크기를 저장해 두고 같은 비율로 맞춰 다시 그립니다. */
+ function mapStroke(s){
+   const sc=Math.min(frame.w/s.w,frame.h/s.h), ox=(frame.w-s.w*sc)/2, oy=(frame.h-s.h*sc)/2;
+   return {pts:s.pts.map(p=>[p[0]*sc+ox,p[1]*sc+oy]),lw:s.lw*sc};
+ }
+ function drawPath(ctx,pts,lw){
+   ctx.lineWidth=lw;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#111";ctx.fillStyle="#111";
+   if(pts.length===1){ctx.beginPath();ctx.arc(pts[0][0],pts[0][1],lw/2,0,Math.PI*2);ctx.fill();return;}
+   ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+   for(let i=1;i<pts.length-1;i++){
+     const mx=(pts[i][0]+pts[i+1][0])/2, my=(pts[i][1]+pts[i+1][1])/2;
+     ctx.quadraticCurveTo(pts[i][0],pts[i][1],mx,my);
+   }
+   const l=pts[pts.length-1];ctx.lineTo(l[0],l[1]);ctx.stroke();
+ }
+ function redraw(){
+   const c=ui.ctx, dpr=ui.dpr||1;
+   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,ui.canvas.width,ui.canvas.height);c.setTransform(dpr,0,0,dpr,0,0);
+   strokes.forEach(s=>{const m=mapStroke(s);drawPath(c,m.pts,m.lw);});
+   ui.guide.style.display=strokes.length?"none":"";
+ }
+ function fit(){
+   const r=ui.pad.getBoundingClientRect();
+   const w=Math.max(1,Math.round(r.width)), h=Math.max(1,Math.round(r.height));
+   const dpr=Math.min(3,ui.win.devicePixelRatio||1);
+   if(w===frame.w&&h===frame.h&&dpr===ui.dpr)return;
+   frame={w,h};ui.dpr=dpr;
+   ui.canvas.width=Math.round(w*dpr);ui.canvas.height=Math.round(h*dpr);
+   redraw();
+ }
+ function startStroke(x,y,pressure){
+   cur={w:frame.w,h:frame.h,lw:lineWidth()*(pressure?Math.max(.75,Math.min(1.25,pressure*1.6)):1),pts:[[x,y]]};
+   strokes.push(cur);ui.guide.style.display="none";say("");
+   drawPath(ui.ctx,cur.pts,cur.lw);
+ }
+ function extendStroke(x,y){
+   if(!cur)return;
+   const pts=cur.pts, last=pts[pts.length-1];
+   if(Math.abs(last[0]-x)<.6&&Math.abs(last[1]-y)<.6)return;
+   pts.push([x,y]);
+   const n=pts.length, c=ui.ctx;
+   c.lineWidth=cur.lw;c.lineCap="round";c.lineJoin="round";c.strokeStyle="#111";
+   c.beginPath();
+   if(n===2){c.moveTo(pts[0][0],pts[0][1]);c.lineTo((pts[0][0]+pts[1][0])/2,(pts[0][1]+pts[1][1])/2);}
+   else{
+     const a=pts[n-3],b=pts[n-2],d=pts[n-1];
+     c.moveTo((a[0]+b[0])/2,(a[1]+b[1])/2);c.quadraticCurveTo(b[0],b[1],(b[0]+d[0])/2,(b[1]+d[1])/2);
+   }
+   c.stroke();
+ }
+ function endStroke(){if(cur){cur=null;redraw();}}
+ function bindPointer(){
+   const cv=ui.canvas, W=ui.win;
+   if(W.PointerEvent){
+     cv.addEventListener("pointerdown",e=>{
+       if(activeId!==null||(e.pointerType==="mouse"&&e.button!==0))return;
+       e.preventDefault();activeId=e.pointerId;
+       try{cv.setPointerCapture(e.pointerId);}catch(_){}
+       const p=point(e.clientX,e.clientY);startStroke(p[0],p[1],e.pointerType==="pen"?e.pressure:0);
+     });
+     cv.addEventListener("pointermove",e=>{
+       if(e.pointerId!==activeId)return;
+       e.preventDefault();
+       const list=(typeof e.getCoalescedEvents==="function"&&e.getCoalescedEvents())||[];
+       (list.length?list:[e]).forEach(ev=>{const p=point(ev.clientX,ev.clientY);extendStroke(p[0],p[1]);});
+     });
+     const up=e=>{if(e.pointerId!==activeId)return;activeId=null;endStroke();};
+     cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);cv.addEventListener("lostpointercapture",up);
+   }else{
+     /* 아주 오래된 휴대폰(포인터 이벤트 미지원) 대비 */
+     cv.addEventListener("touchstart",e=>{e.preventDefault();if(cur)return;const t=e.changedTouches[0];activeId=t.identifier;const p=point(t.clientX,t.clientY);startStroke(p[0],p[1],0);},{passive:false});
+     cv.addEventListener("touchmove",e=>{e.preventDefault();[...e.changedTouches].forEach(t=>{if(t.identifier===activeId){const p=point(t.clientX,t.clientY);extendStroke(p[0],p[1]);}});},{passive:false});
+     const tend=e=>{[...e.changedTouches].forEach(t=>{if(t.identifier===activeId){activeId=null;endStroke();}});};
+     cv.addEventListener("touchend",tend);cv.addEventListener("touchcancel",tend);
+     let down=false;
+     cv.addEventListener("mousedown",e=>{down=true;const p=point(e.clientX,e.clientY);startStroke(p[0],p[1],0);});
+     W.addEventListener("mousemove",e=>{if(down){const p=point(e.clientX,e.clientY);extendStroke(p[0],p[1]);}});
+     W.addEventListener("mouseup",()=>{if(down){down=false;endStroke();}});
+   }
+ }
+ /* 서명 부분만 잘라 높이 120px 안쪽의 투명 PNG로 저장 (서명 1개 약 3~10KB) */
+ function exportPng(){
+   const mapped=strokes.map(mapStroke);
+   let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+   mapped.forEach(m=>m.pts.forEach(p=>{x0=Math.min(x0,p[0]-m.lw);y0=Math.min(y0,p[1]-m.lw);x1=Math.max(x1,p[0]+m.lw);y1=Math.max(y1,p[1]+m.lw);}));
+   const bw=Math.max(1,x1-x0), bh=Math.max(1,y1-y0);
+   const sc=Math.min(120/bh,420/bw,2), pad=4;
+   const out=ui.doc.createElement("canvas");
+   out.width=Math.ceil(bw*sc)+pad*2;out.height=Math.ceil(bh*sc)+pad*2;
+   const c=out.getContext("2d");
+   c.translate(pad,pad);c.scale(sc,sc);c.translate(-x0,-y0);
+   mapped.forEach(m=>drawPath(c,m.pts,Math.max(m.lw,2.2/sc)));
+   return out.toDataURL("image/png");
+ }
+ function commit(goNext){
+   const name=ui.name.value.trim();
+   if(!name){say("이름을 입력해 주세요.");ui.name.focus();return;}
+   if(!strokes.length){say("서명칸에 서명해 주세요.");return;}
+   const input=document.querySelector(`.name-input[data-n="${index}"]`);
+   if(input)input.value=name;
+   signatures[index]={img:exportPng(),date:localTodayISO(),at:Date.now()};
+   renderSignatures();saveState();
+   if(goNext){
+     let n=-1;
+     for(let k=1;k<30;k++){const j=(index+k)%30;if(!signatures[j]){n=j;break;}}
+     if(n>=0){show(n);return;}
+   }
+   close();
+ }
+ function show(i){
+   index=i;strokes=[];cur=null;activeId=null;
+   ui.no.textContent=`${i+1}번 서명`;
+   ui.name.value=document.querySelector(`.name-input[data-n="${i}"]`)?.value||"";
+   ui.del.hidden=!signatures[i];
+   say(signatures[i]?"이미 서명이 있습니다. 새로 서명하고 저장하면 바뀝니다.":"");
+   frame={w:0,h:0};fit();
+ }
+ function open(i){
+   if(!ui)build();
+   if(!ui.root.isConnected){
+     ui.doc.body.appendChild(ui.root);
+     savedOverflow=ui.doc.body.style.overflow;ui.doc.body.style.overflow="hidden";
+   }
+   show(i);
+   ui.root.tabIndex=-1;ui.root.focus({preventScroll:true});
+ }
+ function close(){
+   if(!ui||!ui.root.isConnected)return;
+   ui.root.remove();ui.doc.body.style.overflow=savedOverflow;
+   strokes=[];cur=null;activeId=null;
+   const slot=document.querySelector(`.sign-slot[data-sign="${index}"]`);
+   if(slot)try{slot.focus({preventScroll:true});}catch(e){}
+ }
+ window.addEventListener("pagehide",close);
+ return {open,close};
+})();
+
 function resetAll(){
  if(!confirm("작성한 TBM 내용을 초기화할까요?"))return;
  localStorage.removeItem("SafetyV27:TBMToolV23");location.reload();
@@ -1028,6 +1291,8 @@ function init(){
     이후 사용자는 서류의 달력 입력에서 원하는 날짜로 자유롭게 변경 가능 */
  document.getElementById("dateInput").value=st.dateInput||localTodayISO();
  if(Array.isArray(st.names))document.querySelectorAll(".name-input").forEach(x=>x.value=st.names[Number(x.dataset.n)]||"");
+ signatures=Array.from({length:30},(_,i)=>{const v=Array.isArray(st.signs)?st.signs[i]:null;return v&&typeof v.img==="string"&&v.img.startsWith("data:image/png")?v:null});
+ renderSignatures();
  document.querySelectorAll(".weather-btn").forEach(b=>{b.onclick=()=>setWeather(b.dataset.weather,b);b.classList.toggle("selected",b.dataset.weather===selectedWeather)});
  syncDocumentFromHidden();
 
