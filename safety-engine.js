@@ -1339,7 +1339,7 @@ render=function(){
  }
  if(currentId==='tbm-minutes'){
   root.classList.add('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='TBM 일지';
-  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=docs20" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=docs21" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['saveBtn','newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='TBM 회의록 · 자동 임시저장';
