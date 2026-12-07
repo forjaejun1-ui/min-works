@@ -5,7 +5,7 @@ importScripts('/min-works/push-sw.js?v=save103');
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v118-polish';
+const CACHE = 'min-works-v119-schedule';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -21,7 +21,7 @@ const CORE = [
   './guide-current.css?v=guide96',
   './guide-current.js?v=photo107',
   './vendor-integration.js?v=region106',
-  './schedule-integration.js?v=field109',
+  './schedule-integration.js?v=sched119',
   './mobile-controls.js?v=weather108',
   './',
   './device-session.js?v=63',
@@ -56,7 +56,7 @@ const CORE = [
   './assets/icons/min-works-design-maskable-512.png',
   './fonts.css?v=polish118',
   './ui-polish.css?v=polish118',
-  './frame-autoheight.js?v=polish118',
+  './frame-autoheight.js?v=sched119',
   './assets/fonts/Pretendard-KR-subset.woff2',
   './assets/fonts/MaterialSymbolsRounded.woff2'
 ];
@@ -66,7 +66,10 @@ const OPTIONAL = [
   './photo-ledger-theme.css?v=photo107',
   './vendor-directory.html?v=region106',
   './vendor-directory.js?v=region106',
-  './schedule-tool.html?v=field109',
+  './schedule-tool.html?v=sched119',
+  './assets/fonts/Chulseokbu-L.woff2',
+  './assets/fonts/Chulseokbu-B.woff2',
+  './assets/fonts/Mattone-Regular.woff2',
   './plus-icon-design-180.png',
   './plus-icon-design-192.png',
   './plus-icon-design-512.png',
