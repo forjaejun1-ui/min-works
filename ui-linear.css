@@ -196,7 +196,7 @@ body.ui-v54{
 @media(max-width:600px){
   body.ui-v54{background:linear-gradient(180deg,#f9fafb,#f3f4f6)}
   .ui-v54 main{padding:13px 13px 94px}
-  .ui-v54 .test-banner{min-height:38px;padding:9px 11px;border-radius:11px;font-size:9px}
+  .ui-v54 .test-banner{min-height:38px;padding:9px 11px;border-radius:11px;font-size:11px}
   .ui-v54 .topbar{margin:17px 0 12px}
   .ui-v54 .topbar h1{font-size:21px}
   .ui-v54 .current-site{border-radius:13px}

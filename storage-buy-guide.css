@@ -40,7 +40,7 @@
  .storage-buy-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;margin-bottom:9px;border:1px solid #e5e9df;border-radius:10px}
  .storage-buy-table th,.storage-buy-table td{display:block;border:0;padding:0;min-width:0}
  .storage-buy-table th,.storage-buy-table td[data-label="용도"],.storage-buy-table td:last-child{grid-column:1/-1}
- .storage-buy-table td[data-label]::before{content:attr(data-label);display:block;font-size:10px;color:#858c7f;margin-bottom:3px}
+ .storage-buy-table td[data-label]::before{content:attr(data-label);display:block;font-size:11px;color:#858c7f;margin-bottom:3px}
  .storage-buy-table a{min-height:36px;display:inline-flex;align-items:center}
  .storage-buy-bottom{grid-template-columns:1fr;gap:12px}
 }

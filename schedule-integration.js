@@ -1,4 +1,6 @@
-/* Print-only construction schedule. No application data is persisted. */
+/* 공정표(schedule-tool.html) 연결. 공정표 내용은 공정표 화면이 이 기기 브라우저(localStorage)에 자동저장합니다.
+   공정표는 안쪽에 팝업창·인원 입력창이 화면 아래에 붙어 있어서, 높이를 내용에 맞춰 늘리지 않고(data-no-autoheight)
+   화면 높이에 맞춘 뒤 안쪽에서 스크롤합니다. */
 (() => {
   function init() {
     const view = document.querySelector('#documentsView');
@@ -8,9 +10,18 @@
     panel.id = 'schedulePanel';
     panel.dataset.docPanel = 'schedule';
     panel.hidden = true;
-    panel.innerHTML = '<button type="button" class="safety-back" data-schedule-back>← 서류 목록</button><iframe title="공정표 작성" style="display:block;width:100%;height:1400px;border:0;margin-top:16px;border-radius:16px"></iframe>';
+    panel.innerHTML = '<button type="button" class="safety-back" data-schedule-back>← 서류 목록</button><iframe title="공정표 작성" data-no-autoheight style="display:block;width:100%;height:720px;border:0;margin-top:16px;border-radius:16px"></iframe>';
     view.append(panel);
     const frame = panel.querySelector('iframe');
+    // 화면(뷰포트)에서 공정표 위쪽 여백과 휴대폰 하단 메뉴를 뺀 만큼만 높이를 줍니다.
+    function fitFrame() {
+      if (panel.hidden) return;
+      const nav = document.querySelector('.mobile-nav');
+      const navHeight = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
+      const top = frame.getBoundingClientRect().top + window.scrollY;
+      frame.style.height = Math.max(480, Math.round(window.innerHeight - top - navHeight - 16)) + 'px';
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(fitFrame));
     new MutationObserver(() => {
       if (panel.hidden) document.querySelectorAll('[data-schedule-open]').forEach(b => b.classList.remove('selected'));
     }).observe(panel, {attributes:true, attributeFilter:['hidden']});
@@ -23,7 +34,8 @@
       document.querySelector('.nav-parent[data-view="documents"]')?.setAttribute('aria-expanded', 'true');
       document.querySelectorAll('[data-safety-doc]').forEach(b => b.classList.remove('selected'));
       document.querySelectorAll('[data-schedule-open]').forEach(b => b.classList.add('selected'));
-      if (!frame.getAttribute('src')) frame.src = 'schedule-tool.html?v=field109';
+      if (!frame.getAttribute('src')) frame.src = 'schedule-tool.html?v=sched119';
+      requestAnimationFrame(fitFrame);
     }
     const nav = document.querySelector('.safety-primary-nav [data-safety-doc="tbm-minutes"]');
     const card = document.querySelector('.safety-document-grid [data-safety-doc="tbm-minutes"]');
@@ -33,7 +45,7 @@
       button.type = 'button';
       button.dataset.scheduleOpen = '';
       if (isNav) button.className = 'nav-subgroup';
-      button.innerHTML = isNav ? icon + '<b>공정표 작성</b>' : icon + '<div><b>공정표 작성</b><small>A3 · A4 인쇄 / PDF</small></div><span class="safety-card-arrow" aria-hidden="true">→</span>';
+      button.innerHTML = isNav ? icon + '<b>공정표 작성</b>' : icon + '<div><b>공정표 작성</b><small>A3 출력 / PDF · 자동저장</small></div><span class="safety-card-arrow" aria-hidden="true">→</span>';
       button.addEventListener('click', open);
       anchor.after(button);
     }

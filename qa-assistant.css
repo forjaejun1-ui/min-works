@@ -2,7 +2,7 @@
 .qa-assistant-head,.qa-assistant-brand,.qa-assistant-compose-foot,.qa-assistant-foot{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .qa-assistant-brand{justify-content:flex-start}
 .qa-assistant-icon{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border-radius:14px;background:#eaf5d8;color:#659500;font-size:28px}
-.qa-assistant-brand p{margin:0 0 4px;font-size:10px;letter-spacing:1.4px;font-weight:800;color:#6a8b3e}
+.qa-assistant-brand p{margin:0 0 4px;font-size:11px;letter-spacing:1.4px;font-weight:800;color:#6a8b3e}
 .qa-assistant-brand h2{margin:0;font-size:22px;line-height:1.4}
 .qa-assistant-status{border:1px solid #e0e4dc;border-radius:99px;padding:7px 11px;font-size:12px;color:#737c6c;background:#f6f7f4;white-space:nowrap}
 .qa-assistant-description{margin:16px 0 20px;color:#66705f;font-size:14px;line-height:1.7;word-break:keep-all}

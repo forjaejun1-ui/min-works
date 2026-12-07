@@ -1,0 +1,70 @@
+/* MIN WORKS 화면 공통 기준값 (v118)
+   1) 디자인 기준값(토큰): 앞으로 메뉴를 고칠 때 새 색·크기를 만들지 말고 아래 값을 씁니다.
+   2) 키보드 포커스 표시, 3) 휴대폰 터치 크기·입력칸 확대 방지.
+   화면 너비 기준선은 3개만 씁니다: 휴대폰 ≤700px / 태블릿·폴드 701~1100px / PC ≥1101px */
+:root{
+  /* 색 */
+  --mw-ink:#17212d;          /* 본문 글자 */
+  --mw-ink-soft:#4c5968;     /* 보조 글자 */
+  --mw-muted:#68758a;        /* 설명·날짜 (흰 바탕에서 4.5:1 이상) */
+  --mw-line:#dfe2e6;         /* 테두리 */
+  --mw-surface:#ffffff;      /* 카드 바탕 */
+  --mw-canvas:#f5f6f8;       /* 화면 바탕 */
+  --mw-brand:#7fbc03;        /* 민웍스 연두 */
+  --mw-brand-ink:#4f7600;    /* 연두 위 글자·강조 글자 */
+  --mw-dark:#151619;         /* 진한 카드 */
+  --mw-info:#266ed8;
+  --mw-success:#20966d;
+  --mw-warning:#c2762e;
+  --mw-danger:#d63f3f;
+  --mw-focus:#2f6fe0;
+  /* 글자 크기: 화면용 최소 11px, 본문 14px 권장 */
+  --mw-text-xs:11px;
+  --mw-text-sm:12px;
+  --mw-text-md:14px;
+  --mw-text-lg:16px;
+  --mw-text-xl:20px;
+  /* 모서리·간격 */
+  --mw-radius-sm:8px;
+  --mw-radius-md:12px;
+  --mw-radius-lg:16px;
+  --mw-space-1:4px;
+  --mw-space-2:8px;
+  --mw-space-3:12px;
+  --mw-space-4:16px;
+  --mw-space-5:24px;
+  /* 손가락으로 누르는 최소 크기 */
+  --mw-touch:44px;
+}
+
+/* 키보드(탭 키)로 이동할 때만 보이는 포커스 테두리. 마우스·손가락 터치에는 나타나지 않습니다. */
+:is(a,button,input,select,textarea,summary,[tabindex],[role="button"],[role="switch"]):focus-visible{
+  outline:3px solid var(--mw-focus)!important;
+  outline-offset:2px!important;
+}
+
+/* 휴대폰·태블릿(손가락 입력)에서 버튼과 입력칸을 누르기 쉽게 */
+@media (pointer:coarse){
+  .primary,.secondary,.filter,.icon-btn,
+  .mobile-nav button,
+  dialog button,
+  .modal-card button:not(.modal-close){
+    min-height:var(--mw-touch);
+  }
+  /* 아이폰은 16px보다 작은 입력칸을 누르면 화면이 확대되므로 16px로 맞춥니다. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]),
+  select,
+  textarea{
+    font-size:max(16px,1em);
+  }
+}
+
+/* 움직임 줄이기 설정을 켠 사용자는 화면 전환 애니메이션을 최소화 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+    scroll-behavior:auto!important;
+  }
+}

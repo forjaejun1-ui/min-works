@@ -207,7 +207,7 @@ body.ui-v54{
   padding:0 0 9px;
   border-bottom:1px solid rgba(255,255,255,.08);
   color:#aeb6aa;
-  font-size:10px;
+  font-size:11px;
   font-weight:700;
   cursor:pointer;
 }
@@ -249,11 +249,11 @@ body.ui-v54{
 @media(max-width:700px){
   body.ui-v54{background:#f3f5f0}
   .ui-v54 main{padding:12px 13px 96px!important}
-  .ui-v54 .test-banner{padding:9px 11px 9px 30px;border-radius:11px;font-size:10px}
+  .ui-v54 .test-banner{padding:9px 11px 9px 30px;border-radius:11px;font-size:11px}
   .ui-v54 .test-banner:before{left:12px;width:7px;height:7px}
   .ui-v54 .topbar{gap:10px;margin-bottom:14px}
   .ui-v54 .topbar h1{font-size:23px}
-  .ui-v54 .greeting-wrap>small{font-size:10px}
+  .ui-v54 .greeting-wrap>small{font-size:11px}
   .ui-v54 .mobile-header-shortcuts{padding-bottom:10px;border-color:var(--mw-line)}
   .ui-v54 .mobile-header-shortcuts button{border-radius:11px!important;box-shadow:0 4px 12px rgba(30,40,26,.04)}
   .ui-v54 .view-mode-toggle{box-shadow:none}
@@ -357,7 +357,7 @@ body.ui-v54{
   border-radius:99px;
   background:var(--mw-lime);
   color:#182107;
-  font-size:8px;
+  font-size:11px;
   font-style:normal;
   font-weight:900;
   letter-spacing:.08em;

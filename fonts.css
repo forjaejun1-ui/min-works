@@ -1,0 +1,36 @@
+/* MIN WORKS 공용 한글 글꼴.
+   Pretendard(OFL)를 자주 쓰는 한글 2,350자 + 영문·기호만 남겨 약 500KB로 줄인 파일입니다.
+   이 목록에 없는 드문 글자는 기기 기본 글꼴로 자연스럽게 대체됩니다. */
+@font-face{
+  font-family:Pretendard;
+  src:url("assets/fonts/Pretendard-KR-subset.woff2") format("woff2");
+  font-style:normal;
+  font-weight:45 920;
+  font-display:swap;
+}
+
+/* 메뉴 아이콘 글꼴(Material Symbols Rounded, Apache-2.0)을 직접 담아 둡니다.
+   외부 서버를 기다리지 않으므로 통신이 약하거나 오프라인이어도 아이콘 자리에 영어 단어가 보이지 않습니다. */
+@font-face{
+  font-family:'Material Symbols Rounded';
+  src:url("assets/fonts/MaterialSymbolsRounded.woff2") format("woff2");
+  font-style:normal;
+  font-weight:400;
+  font-display:block;
+}
+.material-symbols-rounded{
+  font-family:'Material Symbols Rounded';
+  font-weight:normal;
+  font-style:normal;
+  font-size:24px;
+  line-height:1;
+  letter-spacing:normal;
+  text-transform:none;
+  display:inline-block;
+  white-space:nowrap;
+  word-wrap:normal;
+  direction:ltr;
+  -webkit-font-feature-settings:'liga';
+  font-feature-settings:'liga';
+  -webkit-font-smoothing:antialiased;
+}
