@@ -1,0 +1,31 @@
+name: 배포 전 검사
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 자바스크립트 문법 검사
+        run: |
+          for f in *.js tools/*.mjs; do node --check "$f" || exit 1; done
+      - name: JSON(매니페스트) 검사
+        run: |
+          for f in *.webmanifest; do node -e "JSON.parse(require('fs').readFileSync('$f','utf8'))" || { echo "$f JSON 오류"; exit 1; }; done
+      - name: 화면 안 스크립트 문법 검사
+        run: |
+          node -e '
+          const fs=require("fs");let bad=0;
+          for(const f of fs.readdirSync(".").filter(f=>f.endsWith(".html"))){
+            const html=fs.readFileSync(f,"utf8");
+            for(const m of html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="(?:application\/json|text\/template)")[^>]*>([\s\S]*?)<\/script>/g)){
+              try{new Function(m[1])}catch(e){console.error(f+": "+e.message);bad=1}
+            }
+          }
+          process.exit(bad)'
+      - name: 버전(?v=)·서비스워커 목록 검사
+        run: node tools/check-versions.mjs

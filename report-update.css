@@ -43,7 +43,7 @@ body.ui-v54[data-ui-view="sites"] .topbar{justify-content:space-between;margin-b
 body.ui-v54:is(.force-mobile,.force-fold,.force-galaxy,.force-iphone) main{background:linear-gradient(180deg,#f9fafb,#f3f4f6)!important;color:var(--mw-ink);font-family:inherit}
 .ui-v54 .install-min-works{border-color:var(--mw-line)!important;background:var(--mw-card)!important;box-shadow:none!important;color:var(--mw-ink)!important}
 .ui-v54 .mobile-header-shortcuts button:first-child{border:1px solid var(--mw-line)!important;background:var(--mw-card)!important;color:var(--mw-ink)!important}
-.ui-v54 .mobile-nav button{font-size:10px!important}
+.ui-v54 .mobile-nav button{font-size:11px!important}
 /* Same component hierarchy in a real narrow viewport and a device preview. */
 body.ui-v54.mw-compact main{padding:16px 14px 100px!important;min-width:0;max-width:100%}
 body.ui-v54.mw-compact .topbar{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px}
