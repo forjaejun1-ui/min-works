@@ -376,7 +376,28 @@
     $('#dailyEditor .editor-head small').textContent='작성자 · '+(editing?.dataset.authorTitle||currentUserTitle());
     $('#dailyEditor .editor-head h3').textContent=editing?'공사일보 수정':'새 공사일보 작성';
     $('#reportSubmit').textContent=editing?(draft?.started?'수정 내용 이어 올리기':'수정 내용 저장'):(draft?.started?'공사일보 이어 올리기':'공사일보 등록');
+    const discard=$('#reportDiscard');if(discard)discard.textContent=editing?'수정 취소':'작성 취소';
     updateDraftStatus();
+  }
+  /* 작성 취소: 이 기기에 보관한 초안과 수정 상태를 비웁니다. 회사 서버에 저장된 일보는 건드리지 않습니다. */
+  async function discardDraft(){
+    if(saving||restoring)return;
+    const active=draft,stored=storedDraft?.draft,legacy=Boolean(storedDraft?.legacy);
+    const message=editing
+      ?'일보 수정을 취소할까요?\n\n수정 중인 내용은 저장되지 않으며, 원래 공사일보는 그대로 유지됩니다.'
+      :'작성 중인 공사일보를 지울까요?\n\n입력한 내용과 아직 등록하지 않은 사진이 이 기기에서 삭제되며 되돌릴 수 없습니다.';
+    if((dirty||editing||active||stored||legacy)&&!confirm(message))return;
+    if(saving||restoring)return;
+    clearTimeout(window.minWorksDraftTimer);closeProcessList();
+    const wasEditing=Boolean(editing);
+    dirty=false;draft=null;storedDraft=null;draftSaved=false;editing=null;
+    for(const item of new Set([active,stored].filter(Boolean))){
+      if(item.account&&item.id)await draftStore.complete(item).catch(error=>console.warn('Report draft discard failed',error));
+    }
+    if(legacy)removeLegacyDraft();
+    form.reset();fillRows([]);clearPhotos();updateCumulative();
+    closeDailyEditor();editorOpened();updateDraftAction();
+    notify(wasEditing?'일보 수정을 취소했습니다.':'작성 중인 공사일보를 삭제했습니다.');
   }
   function accountKey(){
     const user=window.MIN_WORKS_USER;
@@ -575,6 +596,7 @@
     openRecent:link=>{const card=sorted(link.dataset.reportSite)[0];if(card){showView('daily');card.click();}}};
   function initialize(){
     updateSuggestions();fillRows([]);
+    if(!$('#reportDiscard')){const discard=document.createElement('button');discard.type='button';discard.id='reportDiscard';discard.className='report-discard';discard.textContent='작성 취소';discard.addEventListener('click',discardDraft);$('#reportSubmit').before(discard);}
     const syncWidth=()=>{const width=$('main').getBoundingClientRect().width;document.body.classList.toggle('mw-compact',width<=820);document.body.style.setProperty('--mw-frame-width',width+'px');};
     new ResizeObserver(syncWidth).observe($('main'));syncWidth();
     $('#reportViewer .record-edit-button')?.remove();

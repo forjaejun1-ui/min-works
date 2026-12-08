@@ -130,3 +130,8 @@ body.ui-v54 #riskView .risk-in-progress{display:inline-flex;align-items:center;j
 .daily-editor .uploaded-photo.draft-photo-placeholder{background-color:#e7ece5;background-image:none}
 .daily-editor .uploaded-photo[data-upload-state="uploaded"] small{background:#245e3d;color:#fff}
 .daily-editor .uploaded-photo[data-upload-state="retry"] small{background:#8b451b;color:#fff}
+
+/* 작성 취소 버튼 (v121) */
+.daily-editor .form-actions .report-discard{flex:0 0 auto;width:auto;min-width:96px;padding:0 16px;border:1px solid var(--line,#e3e8ee);border-radius:10px;background:#fff;color:#b42318;font:inherit;font-weight:700}
+.daily-editor .form-actions .report-discard+.primary{flex:1 1 auto;width:auto}
+.daily-editor .form-actions .report-discard:disabled{opacity:.5}
