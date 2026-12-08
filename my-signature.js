@@ -1,20 +1,29 @@
-/* 내 서명 (v121)
-   - 설정 > 내 서명에서 손가락·펜·마우스로 개인 서명을 그려 저장합니다.
+/* 내 서명 (v122)
+   - 직원 계정(이름·직급이 있는 로그인)만 설정 > 내 서명에서 서명을 그려 저장합니다. 관리자 공용 계정은 등록할 수 없습니다.
+   - 서류 속 이름은 직접 적지 않고 로그인 계정의 "부서 이름 직급"(예: 시공팀 유재준 부장)을 그대로 씁니다.
    - 저장 위치: 이 기기 브라우저(로그인 계정별). 회사 서버로 보내지 않습니다.
-   - 현장서류(위험성평가표·작업허가서·교육서류·TBM 일지)에서 이름 칸에 내 이름이 들어가면
-     옆의 (서명)/(인) 자리에 저장한 서명을 자동으로 넣습니다. */
+   - 현장서류(위험성평가표·작업허가서·교육서류·TBM 일지)의 이름 칸이 내 이름과 "정확히 같을 때만"
+     옆의 (서명)/(인) 자리에 저장한 서명을 넣습니다. 이름만(예: 유재준) 적힌 칸에는 넣지 않습니다. */
 (()=>{'use strict';
 const KEY_PREFIX='minWorksMySignatureV1:';
 const STYLE_ID='mwMySignStyleV1';
 const user=()=>window.MIN_WORKS_USER||null;
-const userKey=()=>{const u=user();return u?KEY_PREFIX+(u.id||u.role||'me'):''};
+/* 서명은 이름이 있는 직원 계정만 사용합니다. */
+const staff=()=>{const u=user();return u&&u.role==='employee'&&u.id&&String(u.name||'').trim()?u:null};
+const userKey=()=>{const u=staff();return u?KEY_PREFIX+u.id:''};
 const norm=s=>String(s||'').replace(/\s+/g,'');
+/* 서류에 적히는 내 이름: 부서 이름 직급 */
+function titleOf(u){return u?[u.department,u.name,u.rank].map(v=>String(v||'').trim()).filter(Boolean).join(' '):''}
+/* 서명을 넣어도 되는 이름: "부서 이름 직급" 또는 "이름 직급"(기존 결재자 목록 형식). 이름만 있는 칸은 제외 */
+function myNames(u){
+ const name=norm(u?.name),rank=norm(u?.rank),full=norm(titleOf(u));
+ return [...new Set([full,rank?name+rank:''])].filter(n=>n&&n!==name);
+}
 function load(){const k=userKey();if(!k)return null;try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&typeof v.img==='string'&&v.img.startsWith('data:image/png')?v:null}catch{return null}}
 function store(v){const k=userKey();if(!k)return false;try{if(v)localStorage.setItem(k,JSON.stringify(v));else localStorage.removeItem(k);return true}catch{return false}}
 function toast(m){const t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
-function defaultName(){const u=user();return u&&u.role!=='admin'?String(u.name||'').trim():''}
-function current(){const v=load();if(!v)return null;const name=norm(v.name||defaultName());return name.length>=2&&v.auto!==false?{img:v.img,name}:null}
-function matches(text,name){const t=norm(text);return !!t&&!!name&&t.includes(name)}
+function current(){const u=staff(),v=load();if(!u||!v||v.auto===false)return null;const names=myNames(u);return names.length?{img:v.img,names,title:titleOf(u)}:null}
+function matches(text,names){const t=norm(text);return !!t&&names.includes(t)}
 
 /* ───────── 서명판 (전체화면) ───────── */
 const PAD_CSS=`
@@ -24,6 +33,7 @@ const PAD_CSS=`
 .mw-sign-no{font-size:19px;font-weight:800;white-space:nowrap}
 .mw-sign-name{display:flex;align-items:center;gap:6px;flex:1 1 180px;min-width:0;font-size:14px;font-weight:700}
 .mw-sign-name input{flex:1;min-width:0;height:44px;border:1.5px solid #b9c1ad;border-radius:10px;padding:0 12px;font:inherit;font-size:18px;font-weight:700;background:#fff;color:#111;-webkit-user-select:text;user-select:text}
+.mw-sign-name input[readonly]{background:#eef0ea;border-color:#d5dacd;font-size:16px;pointer-events:none}
 .mw-sign-x{height:44px;min-width:64px;border:1px solid #c8cdd4;border-radius:10px;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#444}
 .mw-sign-pad{position:relative;flex:1 1 auto;min-height:140px;border:2px solid #9fb07f;border-radius:14px;background:#fff;overflow:hidden;touch-action:none}
 .mw-sign-pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
@@ -34,10 +44,10 @@ const PAD_CSS=`
 .mw-sign-actions button{flex:1;min-width:0;height:54px;padding:0 6px;white-space:nowrap;border-radius:12px;border:1px solid #c8cdd4;background:#fff;font:inherit;font-size:16px;font-weight:800;color:#333}
 .mw-sign-actions [data-act=save]{background:#5e782e;border-color:#5e782e;color:#fff}
 @media (orientation:landscape) and (max-height:520px){.mw-sign-top{margin-bottom:6px;flex-wrap:nowrap}.mw-sign-name input,.mw-sign-x{height:38px}.mw-sign-actions button{height:44px;font-size:15px}.mw-sign-msg{min-height:16px;margin-top:3px;font-size:12px}}`;
-function openPad({title,name,onSave}){
+function openPad({title,name,onSave}){ /* name: 서류에 적히는 이름(읽기 전용 표시) */
  if(!document.getElementById('mwMySignPadStyle')){const st=document.createElement('style');st.id='mwMySignPadStyle';st.textContent=PAD_CSS;document.head.append(st)}
  const root=document.createElement('div');root.className='mw-sign-overlay';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label',title);
- root.innerHTML=`<div class="mw-sign-top"><div class="mw-sign-no"></div><label class="mw-sign-name"><span>서류 속 이름</span><input type="text" autocomplete="off" enterkeyhint="done" placeholder="예: 홍길동"></label><button type="button" class="mw-sign-x">닫기</button></div><div class="mw-sign-pad"><div class="mw-sign-line"></div><div class="mw-sign-guide">여기에 서명해 주세요</div><canvas></canvas></div><div class="mw-sign-msg" aria-live="polite"></div><div class="mw-sign-actions"><button type="button" data-act="clear">다시 쓰기</button><button type="button" data-act="save">서명 저장</button></div>`;
+ root.innerHTML=`<div class="mw-sign-top"><div class="mw-sign-no"></div><div class="mw-sign-name"><span>서류 속 이름</span><input type="text" readonly tabindex="-1" aria-readonly="true"></div><button type="button" class="mw-sign-x">닫기</button></div><div class="mw-sign-pad"><div class="mw-sign-line"></div><div class="mw-sign-guide">여기에 서명해 주세요</div><canvas></canvas></div><div class="mw-sign-msg" aria-live="polite"></div><div class="mw-sign-actions"><button type="button" data-act="clear">다시 쓰기</button><button type="button" data-act="save">서명 저장</button></div>`;
  const q=s=>root.querySelector(s),pad=q('.mw-sign-pad'),cv=q('canvas'),ctx=cv.getContext('2d'),guide=q('.mw-sign-guide'),msg=q('.mw-sign-msg'),nameInput=q('.mw-sign-name input');
  q('.mw-sign-no').textContent=title;nameInput.value=name||'';
  let strokes=[],cur=null,active=null,frame={w:0,h:0},dpr=1;
@@ -65,8 +75,7 @@ function openPad({title,name,onSave}){
  const saved=document.body.style.overflow;
  function close(){ro?.disconnect();window.removeEventListener('resize',onResize);root.remove();document.body.style.overflow=saved}
  q('.mw-sign-x').onclick=close;q('[data-act=clear]').onclick=()=>{strokes=[];redraw();msg.textContent=''};
- q('[data-act=save]').onclick=()=>{const n=nameInput.value.trim();if(norm(n).length<2){msg.textContent='서류에 적히는 내 이름을 2자 이상 입력해 주세요.';nameInput.focus();return}if(!strokes.length){msg.textContent='서명칸에 서명해 주세요.';return}if(onSave(exportPng(),n)!==false)close();else msg.textContent='이 기기 저장공간이 부족해 저장하지 못했습니다.'};
- nameInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameInput.blur()}});
+ q('[data-act=save]').onclick=()=>{if(!strokes.length){msg.textContent='서명칸에 서명해 주세요.';return}const result=onSave(exportPng());if(result===true)close();else msg.textContent=typeof result==='string'?result:'이 기기 저장공간이 부족해 저장하지 못했습니다.'};
  root.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  document.body.append(root);document.body.style.overflow='hidden';ro?.observe(pad);window.addEventListener('resize',onResize);fit();root.tabIndex=-1;root.focus({preventScroll:true});
 }
@@ -75,30 +84,35 @@ function openPad({title,name,onSave}){
 const SETTINGS_CSS=`
 .settings-group .my-sign-preview{display:flex;align-items:center;justify-content:center;min-height:120px;margin:4px 20px 8px;border:1.5px dashed #c9d2bb;border-radius:12px;background:#fff;color:#8a8d87;font-size:13px;font-weight:600}
 .my-sign-preview img{max-width:80%;max-height:100px}
-.my-sign-name{min-width:0;width:150px;height:38px;border:1px solid var(--line,#d9ddd3);border-radius:9px;padding:0 10px;font:inherit;font-weight:700}
+.my-sign-name{min-width:0;max-width:60%;font-weight:800;text-align:right;word-break:keep-all}
 .my-sign-actions{display:flex;gap:8px;padding:12px 20px 4px}
 .my-sign-actions button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line,#d9ddd3);background:#fff;font:inherit;font-weight:800}
 .my-sign-actions .my-sign-draw{background:var(--accent,#5e782e);border-color:var(--accent,#5e782e);color:#fff}
 .my-sign-actions .my-sign-delete{flex:0 0 auto;padding:0 14px;color:#b42318;border-color:#f0c4bf}
 .settings-group .my-sign-note{margin:8px 20px 16px;color:#7b8075;font-size:12px;line-height:1.5}
-@media(max-width:600px){.my-sign-preview,.my-sign-note{margin-left:15px;margin-right:15px}.my-sign-actions{padding-left:15px;padding-right:15px}.my-sign-name{width:130px}}`;
+@media(max-width:600px){.my-sign-preview,.my-sign-note{margin-left:15px;margin-right:15px}.my-sign-actions{padding-left:15px;padding-right:15px}}`;
 {const st=document.createElement('style');st.textContent=SETTINGS_CSS;document.head.append(st)}
 function renderSettings(){
  const body=document.getElementById('mySignatureBody');if(!body)return;
- const u=user(),v=load();
- if(!u){body.innerHTML='<p class="my-sign-note">로그인 후 사용할 수 있어요.</p>';return}
- const name=(v&&v.name)||defaultName();
- body.innerHTML=`<div class="my-sign-preview">${v?'<img alt="저장된 내 서명">':'<span>아직 저장된 서명이 없어요</span>'}</div>
-<div class="setting-row"><div><b>서류 속 내 이름</b><small>이 이름이 적힌 서명란에 서명이 들어가요</small></div><input type="text" class="my-sign-name" maxlength="20" placeholder="예: 홍길동"></div>
+ const u=user();
+ if(!u){body.innerHTML='<p class="my-sign-note">로그인 후 사용할 수 있습니다.</p>';return}
+ const s=staff();
+ if(!s){body.innerHTML='<p class="my-sign-note">서명은 이름과 직급이 등록된 직원 계정으로 로그인한 경우에만 등록할 수 있습니다. 관리자 공용 계정에서는 서명을 등록하지 않습니다.</p>';return}
+ const v=load(),title=titleOf(s);
+ body.innerHTML=`<div class="my-sign-preview">${v?'<img alt="저장된 내 서명">':'<span>아직 저장된 서명이 없습니다</span>'}</div>
+<div class="setting-row"><div><b>서류 속 내 이름</b><small>로그인 계정 정보이며 직접 바꿀 수 없습니다</small></div><span class="my-sign-name"></span></div>
 <label class="setting-row switch-row"><div><b>서류에 자동으로 넣기</b><small>위험성평가표 · 작업허가서 · 교육서류 · TBM 일지</small></div><input type="checkbox" class="my-sign-auto"><i></i></label>
 <div class="my-sign-actions"><button type="button" class="my-sign-draw">${v?'서명 다시 그리기':'서명 그리기'}</button>${v?'<button type="button" class="my-sign-delete">서명 삭제</button>':''}</div>
-<p class="my-sign-note">서명은 이 기기의 이 계정에만 저장되고 회사 서버로 보내지 않아요. 다른 휴대폰이나 PC에서도 쓰려면 그 기기에서 한 번 더 저장해 주세요.</p>`;
+<p class="my-sign-note">이름 칸이 위 이름과 정확히 같을 때만 서명이 들어갑니다. 서명은 이 기기의 이 계정에만 저장되며 회사 서버로 보내지 않습니다. 다른 휴대폰이나 PC에서 사용하려면 그 기기에서 한 번 더 저장해 주세요.</p>`;
  if(v)body.querySelector('.my-sign-preview img').src=v.img;
- const nameInput=body.querySelector('.my-sign-name'),auto=body.querySelector('.my-sign-auto');
- nameInput.value=name;auto.checked=!v||v.auto!==false;auto.disabled=!v;nameInput.disabled=!v;
- nameInput.addEventListener('change',()=>{const cur=load();if(!cur)return;const n=nameInput.value.trim();if(norm(n).length<2){nameInput.value=cur.name||'';return}cur.name=n;store(cur);refreshAll()});
+ body.querySelector('.my-sign-name').textContent=title;
+ const auto=body.querySelector('.my-sign-auto');
+ auto.checked=!v||v.auto!==false;auto.disabled=!v;
  auto.addEventListener('change',()=>{const cur=load();if(!cur)return;cur.auto=auto.checked;store(cur);refreshAll()});
- body.querySelector('.my-sign-draw').onclick=()=>openPad({title:'내 서명',name:nameInput.value.trim()||defaultName(),onSave:(img,n)=>{const prev=load();const ok=store({img,name:n,auto:prev?prev.auto!==false:true,updatedAt:Date.now()});if(ok){renderSettings();refreshAll();toast('내 서명을 저장했어요.')}return ok}});
+ body.querySelector('.my-sign-draw').onclick=()=>openPad({title:'내 서명',name:title,onSave:img=>{
+  if(!staff()||staff().id!==s.id)return '로그인 계정이 바뀌었습니다. 화면을 다시 열어 주세요.';
+  const prev=load();const ok=store({img,auto:prev?prev.auto!==false:true,updatedAt:Date.now()});
+  if(ok){renderSettings();refreshAll();toast('내 서명을 저장했습니다.')}return ok}});
  body.querySelector('.my-sign-delete')?.addEventListener('click',()=>{if(!confirm('저장된 내 서명을 삭제할까요?'))return;store(null);renderSettings();refreshAll()});
 }
 
@@ -126,16 +140,17 @@ function applyDoc(doc){
  const sig=current();
  if(sig&&!doc.getElementById(STYLE_ID)){const st=doc.createElement('style');st.id=STYLE_ID;st.textContent=DOC_CSS;doc.head.append(st)}
  for(const [src,mark] of slots(doc)){
-  const want=!!sig&&matches(nameOf(src),sig.name);
+  const want=!!sig&&matches(nameOf(src),sig.names);
   let img=mark.querySelector(':scope>.mw-mysign-img');
   if(want){
    if(!img){img=doc.createElement('img');img.className='mw-mysign-img';img.alt='서명';mark.classList.add('mw-mysign-host');mark.append(img)}
    if(img.getAttribute('src')!==sig.img)img.src=sig.img;
   }else if(img){img.remove();mark.classList.remove('mw-mysign-host')}
  }
- // TBM 일지: 참석자 명단에 내 이름이 있고 서명칸이 비어 있으면 채움
+ // TBM 일지: 참석자 이름이 내 이름과 정확히 같고 서명칸이 비어 있으면 채우고,
+ // 이름이 바뀐 칸에 남아 있는 내 서명은 뺌
  const tbm=doc.defaultView?.MIN_WORKS_TBM_TOOL;
- if(sig&&tbm?.applyMySignature)tbm.applyMySignature(sig.name,sig.img);
+ if(sig&&tbm?.applyMySignature)tbm.applyMySignature(sig.names,sig.img);
 }
 const watched=new WeakSet();
 function watchFrame(frame){

@@ -689,7 +689,7 @@ function saveState(){
  ids.forEach(id=>st[id]=document.getElementById(id)?.value||"");
  st.names=Array(30).fill("");
  document.querySelectorAll(".name-input").forEach(x=>{st.names[Number(x.dataset.n)]=x.value;});
- st.signs=signatures.map(x=>x&&x.img?{img:x.img,date:x.date||"",at:x.at||0}:null);
+ st.signs=signatures.map(x=>x&&x.img?{img:x.img,date:x.date||"",at:x.at||0,...(x.mine?{mine:true}:{})}:null);
  try{localStorage.setItem("SafetyV27:TBMToolV23",JSON.stringify(st));}
  catch(e){alert("이 기기 저장공간이 부족해 저장하지 못했습니다. 오래된 자료를 정리한 뒤 다시 시도해 주세요.");}
  if(window.parent!==window)window.parent.dispatchEvent(new CustomEvent("minworks:tbm-input"));
@@ -1316,11 +1316,17 @@ window.MIN_WORKS_TBM_TOOL={
  data(){syncHiddenFromDocument();saveState();const state=loadState();return {...state,site:state.siteNameInput||'',writeDate:state.dateInput||'',schema:'tbm-tool-v23'}},
  print(){syncHiddenFromDocument();renderHeader();renderContent();saveState();window.print()},
  validate(){const input=document.getElementById('docSiteNameInput');input.required=true;return input.reportValidity()},
- applyMySignature(name,img){
-  /* 설정 > 내 서명: 참석자 명단에 내 이름이 있고 서명칸이 비어 있으면 저장된 서명을 넣음 */
-  const key=String(name||"").replace(/\s+/g,"");if(key.length<2||!/^data:image\/png/.test(img||""))return false;
+ applyMySignature(names,img){
+  /* 설정 > 내 서명: 참석자 이름이 내 이름과 정확히 같고 서명칸이 비어 있으면 저장된 서명을 넣음.
+     이름이 바뀌어 더 이상 내 이름이 아닌 칸에 내 서명이 남아 있으면 지움(다른 사람 칸에 내 서명이 남지 않게). */
+  const keys=(Array.isArray(names)?names:[names]).map(n=>String(n||"").replace(/\s+/g,"")).filter(n=>n.length>=2);
+  if(!keys.length||!/^data:image\/png/.test(img||""))return false;
   let changed=false;
-  document.querySelectorAll(".name-input").forEach(x=>{const i=Number(x.dataset.n);if(!signatures[i]&&x.value.replace(/\s+/g,"").includes(key)){signatures[i]={img,date:localTodayISO(),at:Date.now(),mine:true};changed=true;}});
+  document.querySelectorAll(".name-input").forEach(x=>{
+   const i=Number(x.dataset.n),mine=keys.includes(x.value.replace(/\s+/g,"")),sg=signatures[i];
+   if(!sg&&mine){signatures[i]={img,date:localTodayISO(),at:Date.now(),mine:true};changed=true;}
+   else if(sg&&!mine&&sg.img===img){signatures[i]=null;changed=true;}
+  });
   if(changed){renderSignatures();saveState();}
   return changed;
  },
