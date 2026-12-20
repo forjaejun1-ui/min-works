@@ -7,8 +7,9 @@
    문제가 있으면 목록을 보여 주고 1로 끝납니다. */
 import {readFileSync, existsSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
-const root = resolve(new URL('..', import.meta.url).pathname);
+const root = fileURLToPath(new URL('..', import.meta.url));
 const plusRoot = process.argv[2] ? resolve(process.argv[2]) : null;
 const problems = [];
 const read = p => readFileSync(p, 'utf8');

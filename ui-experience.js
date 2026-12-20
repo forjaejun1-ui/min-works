@@ -58,7 +58,8 @@
   syncCurrentView();
 
   const unreadKey = 'minWorksUnreadV1';
-  const latestPatch = 'v55';
+  // 최신 패치 날짜는 patch-notes-current.js가 정합니다(그 파일이 이 파일보다 늦게 불러와짐).
+  const latestPatch = () => window.MIN_WORKS_LATEST_PATCH || '';
   const readUnread = () => {
     try { return JSON.parse(localStorage.getItem(unreadKey) || '{}'); }
     catch { return {}; }
@@ -81,13 +82,15 @@
   const clearUnread = view => {
     if (!view || !unread[view]) return;
     delete unread[view];
-    if (view === 'patch') localStorage.setItem('minWorksSeenPatchV1', latestPatch);
+    if (view === 'patch') localStorage.setItem('minWorksSeenPatchV1', latestPatch());
     saveUnread();
   };
   window.MIN_WORKS_TEST_UNREAD = Object.freeze({ mark: markUnread, clear: clearUnread });
   window.addEventListener('minworks:new-content', event => markUnread(event.detail?.view, event.detail?.count));
 
-  if (localStorage.getItem('minWorksSeenPatchV1') !== latestPatch) markUnread('patch');
+  Promise.resolve(window.minWorksScriptsReady).then(() => {
+    if (latestPatch() && localStorage.getItem('minWorksSeenPatchV1') !== latestPatch()) markUnread('patch');
+  });
   renderUnread();
 
   document.querySelectorAll('[data-view]').forEach(button => {

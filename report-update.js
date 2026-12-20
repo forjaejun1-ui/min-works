@@ -618,7 +618,7 @@
     window.addEventListener('pagehide',()=>{if(!$('#dailyEditor').hidden)saveDraftText();});
     window.addEventListener('beforeunload',e=>{if(dirty&&!draftSaved){saveDraftText();e.preventDefault();e.returnValue='';}});
     const filterNote=$('.daily-list-tools>span');if(filterNote)filterNote.textContent='일보는 작성자 또는 관리자가 수정할 수 있습니다.';
-    updateHelp();updatePatch();refresh();editorOpened();
+    updateHelp();refresh();editorOpened();
   }
   function updateHelp(){
     const topics=[
@@ -638,6 +638,5 @@
     if($('.help-details'))$('.help-details').innerHTML='<div class="panel-head"><h2>자주 묻는 사용법</h2></div>'+faq.map(([q,a],i)=>`<details${i===0?' open':''}><summary><span>${i+1}</span>${q}<i class="material-symbols-rounded">expand_more</i></summary><div><p>${a}</p></div></details>`).join('');
     if($('.help-start p'))$('.help-start p').textContent='현장 등록 → 일보 작성 → 저장·확인 순서로 시작하세요. 아래 안내에 따라 사용해 주세요.';
   }
-  function updatePatch(){const first=$('#patchView .patch-item');if(!first)return;const item=document.createElement('article');item.className='patch-item latest';item.innerHTML='<time datetime="2026-09-15">2026. 09. 15</time><div><span>v55</span><h3>공사일보·TBM 일지·기기별 화면 업데이트</h3><p>공정 직접 입력·자동완성, 일보 원본 표시·누계·사진·수정·임시저장, 최근 일보와 목록 갱신을 개선했습니다. TBM 작성과 TBM 일지 메뉴, 하단 이슈관리, 기종별 설치 안내를 추가했습니다. 위험성평가 명칭을 통일하고 메뉴 NEW와 화면 밀도 설정을 제거했습니다.</p></div>';first.classList.remove('latest');first.before(item);}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
 })();

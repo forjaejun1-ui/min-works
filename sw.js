@@ -5,7 +5,7 @@ importScripts('/min-works/push-sw.js?v=save103');
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v122-sign';
+const CACHE = 'min-works-v123-tidy';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -20,7 +20,7 @@ const CORE = [
   './qa-assistant.js?v=qa97',
   './guide-current.css?v=guide96',
   './guide-current.js?v=photo107',
-  './vendor-integration.js?v=region106',
+  './vendor-integration.js?v=tidy123',
   './schedule-integration.js?v=sched119',
   './mobile-controls.js?v=weather108',
   './',
@@ -32,24 +32,24 @@ const CORE = [
   './ui-modern.css?v=polish118',
   './ui-linear.css?v=polish118',
   './report-draft-store.js?v=resume116',
-  './report-update.js?v=cancel121',
+  './report-update.js?v=tidy123',
   './report-update.css?v=cancel121',
   './documents-update.js?v=mobile112',
   './documents-update.css?v=57',
   './navigation-refresh.js?v=letters114',
   './app-latest.js?v=resume116',
   './issue-owner-sync.js?v=issues22',
-  './patch-notes-current.js?v=sign121',
+  './patch-notes-current.js?v=tidy123',
   './my-signature.js?v=sign122',
   './qa-board.js?v=qa97',
   './qa-board.css?v=qa97',
-  './ui-experience.js?v=staff94',
+  './ui-experience.js?v=tidy123',
   './manifest.webmanifest?v=design68',
-  './reader-admin.js?v=66',
-  './safety-engine.js?v=sign122',
+  './reader-admin.js?v=tidy123',
+  './safety-engine.js?v=tidy123',
   './safety-enhancements.js?v=ios113',
   './safety-forms.css?v=docs20',
-  './safety-native.js?v=field109',
+  './safety-native.js?v=tidy123',
   './safety-native.css?v=polish118',
   './assets/icons/min-works-design-180.png',
   './assets/icons/min-works-design-192.png',
@@ -64,8 +64,8 @@ const CORE = [
 const OPTIONAL = [
   './training-print.js?v=field109',
   './document-forms.html?doc=hot-work-permit&v=field109',
-  './photo-ledger-theme.css?v=photo107',
-  './vendor-directory.html?v=region106',
+  './photo-ledger-theme.css?v=tidy123',
+  './vendor-directory.html?v=tidy123',
   './vendor-directory.js?v=region106',
   './schedule-tool.html?v=sched119',
   './assets/fonts/Chulseokbu-L.woff2',
@@ -94,7 +94,7 @@ const OPTIONAL = [
   './ppe-print.html?v=field109',
   './tbm-tool.html?v=sign122',
   './risk-tool.html?v=field109',
-  './photo-ledger-pro-v1.html?v=photo107'
+  './photo-ledger-pro-v1.html?v=tidy123'
 ];
 const ASSETS = CORE.concat(OPTIONAL);
 const NAV_TIMEOUT = 4000;
