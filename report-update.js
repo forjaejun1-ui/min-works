@@ -91,11 +91,9 @@
   function refresh() {
     recalculate();regroup();window.rebuildMinWorksReportFilters?.();managers();recent();
     window.syncOperationalSiteOptions?.();window.refreshMinWorksSummary?.();window.refreshMinWorksHomeExtras?.();
-    renderCardCheckSummaries();window.enhanceMinWorksReportDownloads?.();
+    window.enhanceMinWorksReportDownloads?.();
     $$('.report-card').forEach(card=>{
       card.querySelector('.report-record-actions')?.setAttribute('aria-label','일보 다운로드');
-      const summary=card.querySelector('.card-check-summary');
-      if(summary&&!summary.dataset.bound){summary.dataset.bound='1';summary.title='일보에서 확인자 보기';}
     });
     let empty=$('#dailyEmpty');
     if(!empty){empty=document.createElement('div');empty.id='dailyEmpty';empty.className='home-extra-empty';empty.innerHTML='<b>표시할 공사일보가 없습니다.</b><p>현장을 선택하거나 새 공사일보를 작성해 주세요.</p><button type="button" class="primary">공사일보 작성하기</button>';empty.querySelector('button').onclick=()=>openDailyEditor();$('#dailyListScreen').appendChild(empty);}

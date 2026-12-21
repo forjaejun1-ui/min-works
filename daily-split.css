@@ -1,0 +1,97 @@
+/* 공사일보: PC는 왼쪽 목록 + 오른쪽 내용, 폰은 간결한 목록과 인원 +/- 버튼 */
+#dailyView{--ds-ink:#16251c;--ds-sub:#56645b;--ds-line:#d8dfd9;--ds-soft:#e8ece8;--ds-now:#a5e02b;--ds-late:#c2410c;--ds-late-bg:#fdeee4;--ds-deep:#183126;word-break:keep-all}
+.daily-detail,.split-only{display:none}
+
+/* 오늘 안 올라온 일보 */
+.daily-missing{margin:0 0 14px;border:1px solid #f3d3bf;border-radius:12px;background:var(--ds-late-bg);overflow:hidden}
+.daily-missing h3{margin:0;padding:12px 16px 8px;font-size:14px;font-weight:700;color:#9a3412}
+.daily-missing-row{display:flex;align-items:center;gap:12px;padding:9px 16px;border-top:1px solid #f7dfd0}
+.daily-missing-row b{flex:1;min-width:0;font-size:15px;font-weight:700;color:var(--ds-ink);overflow-wrap:anywhere}
+.daily-missing button{min-height:40px;padding:0 16px;border:1px solid var(--ds-line);border-radius:8px;background:#fff;color:var(--ds-ink);font:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.daily-missing .daily-missing-more{width:100%;border:0;border-top:1px solid #f7dfd0;border-radius:0;background:transparent;color:var(--ds-sub)}
+
+/* 목록 카드 (PC 두 칸, 폰 공통) */
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card{grid-template-columns:minmax(0,1fr) auto!important;gap:3px 12px!important;align-items:center;padding:13px 16px!important;border:0!important;border-bottom:1px solid var(--ds-soft)!important;border-radius:0!important;background:#fff;box-shadow:none!important;transform:none!important;text-align:left}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card:last-child{border-bottom:0!important}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .completed-reports{display:block;border:1px solid var(--ds-line);border-radius:12px;background:#fff;overflow:hidden}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>:is(.report-file-icon,.report-status),
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>div:not(.report-author)>b,
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-author>:is(span,em){display:none!important}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>div:not(.report-author){grid-column:1!important;grid-row:1/3!important}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>div>small{font-size:15px!important;font-weight:700;line-height:1.45;color:var(--ds-ink)!important}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>div>p{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--ds-sub)}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-card>.report-author{grid-column:2!important;grid-row:1!important;justify-self:end;display:block}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .report-author b{margin:0;font-size:13px;font-weight:600;color:var(--ds-sub);white-space:nowrap}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .date-group{margin-top:16px}
+body.ui-v54:is(.daily-split,.mw-compact) #dailyListScreen .date-group>h3{margin:0 0 8px;font-size:14px;font-weight:700;color:var(--ds-sub)}
+body.ui-v54.daily-split #dailyListScreen .report-card>.report-pdf-action{display:none!important}
+body.ui-v54.mw-compact #dailyListScreen .report-card{grid-template-columns:auto minmax(0,1fr) 44px!important}
+body.ui-v54.mw-compact #dailyListScreen .report-card>div:not(.report-author){grid-column:1/3!important;grid-row:1!important}
+body.ui-v54.mw-compact #dailyListScreen .report-card>.report-author{grid-column:1/3!important;grid-row:2!important;justify-self:start}
+body.ui-v54.mw-compact #dailyListScreen .report-card>.report-pdf-action{grid-column:3!important;grid-row:1/3!important;width:44px;height:44px}
+
+/* PC 두 칸 */
+body.daily-split #dailyView.active{display:grid;grid-template-columns:minmax(310px,380px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 24px;height:max(520px,calc(100dvh - var(--daily-top,170px) - var(--daily-gap,24px)))}
+body.daily-split #dailyView>.daily-section-actions{grid-column:2;grid-row:1;margin:0}
+body.daily-split #dailyListScreen{grid-column:1;grid-row:1/3;min-height:0;overflow:auto;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
+body.daily-split .daily-list-tools{position:sticky;top:0;z-index:2;margin:0;padding:0 0 12px;background:#f8f9fb}
+body.daily-split .daily-list-tools>span{display:none}
+body.daily-split .daily-filter{width:100%}
+body.ui-v54.daily-split .daily-filter select{flex:1;width:auto;min-width:0}
+body.daily-split .daily-detail{display:block;grid-column:2;grid-row:2;min-height:0;overflow:auto;border:1px solid var(--ds-line);border-radius:14px;background:#fff;scrollbar-width:thin;overscroll-behavior:contain}
+.daily-detail-empty{margin:0;padding:80px 24px;text-align:center;color:var(--ds-sub);font-size:15px}
+.daily-detail:has(.report-viewer.show) .daily-detail-empty{display:none}
+
+/* 오른쪽 내용: 기존 일보 창을 그대로 옮겨 와 모양만 바꿉니다 */
+.report-viewer.docked{position:static!important;display:none;inset:auto;z-index:auto;padding:0;background:none}
+.report-viewer.docked.show{display:block!important}
+.docked .split-only{display:block}
+.docked>.viewer-backdrop,.docked .viewer-paper>header,.docked .read-only-mark,.docked .viewer-photo-arrow,.docked .viewer-photo-dots,.docked #viewerPhotoCounter,.docked .viewer-photo-head small,.docked .viewer-photo-head .material-symbols-rounded{display:none!important}
+.ui-v54 .docked .viewer-paper{position:static;transform:none;display:flex;flex-direction:column;width:auto;max-width:none;max-height:none;margin:0;padding:26px 30px 32px!important;border:0;border-radius:0;box-shadow:none;background:none;overflow:visible;animation:none}
+.ui-v54 .docked .viewer-meta{order:1;display:flex!important;flex-wrap:wrap;gap:12px 26px;margin:0;padding:0 0 16px;border:0;border-bottom:1px solid var(--ds-line);border-radius:0;background:none}
+.ui-v54 .docked .viewer-meta>div{padding:0;border:0;background:none}
+.docked .viewer-meta span{font-size:13px;font-weight:600;color:var(--ds-sub)}
+.docked .viewer-meta b{display:block;margin-top:2px;font-size:16px;font-weight:700;color:var(--ds-ink)}
+.ui-v54 .docked .viewer-meta>div:first-child{flex:1 0 100%;padding-bottom:14px;border-bottom:2px solid var(--ds-ink)}
+.docked .viewer-meta>div:first-child span{display:none}
+.docked .viewer-meta>div:first-child b{margin:0;font-size:26px;line-height:1.35;font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere}
+.ui-v54 .docked .viewer-paper footer{order:2;display:block;margin:14px 0 0;padding:0;border:0}
+.ui-v54 .docked .viewer-actions{justify-content:flex-start;margin:0}
+body.ui-v54 .docked .viewer-paper footer .viewer-actions button{min-height:44px;padding:0 14px;border:1px solid var(--ds-line)!important;border-radius:8px;background:#fff!important;color:var(--ds-ink)!important;box-shadow:none!important;font-size:14px;font-weight:650;opacity:1}
+body.ui-v54 .docked .viewer-paper footer .viewer-actions .record-delete-button{order:9;color:#b42318!important}
+.ui-v54 .docked .viewer-paper table{order:3;margin:22px 0 0;border-collapse:collapse;font-size:15px}
+.ui-v54 .docked .viewer-paper th{padding:9px 12px;font-size:13px;font-weight:650;text-align:left;color:var(--ds-sub);background:none;border:0;border-bottom:1px solid var(--ds-line)}
+.ui-v54 .docked .viewer-paper td{padding:13px 12px;font-size:15px;line-height:1.6;color:var(--ds-ink);border:0;border-bottom:1px solid var(--ds-soft)}
+.ui-v54 .docked .viewer-paper td:first-child{font-weight:700}
+.ui-v54 .docked .viewer-paper th:nth-child(1){width:22%}
+.ui-v54 .docked .viewer-paper :is(th,td):is(:nth-child(2),:nth-child(3)){width:88px}
+.docked .viewer-photo-gallery{order:4;margin:24px 0 0;padding:0;border:0;border-radius:0;background:none;overflow:visible}
+.docked .viewer-photo-head b,.docked .viewer-note>span{font-size:16px;font-weight:700;color:var(--ds-ink)}
+.docked .viewer-photo-stage{border-radius:0;background:none;overflow:visible}
+.docked .viewer-photo-track{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-rows:112px;gap:8px;transform:none!important}
+.docked .viewer-photo-slide{height:100%;border-radius:8px;overflow:hidden;cursor:zoom-in;background:#e8ece8}
+.docked .viewer-photo-slide img{object-fit:cover}
+.docked .viewer-photo-slide.big{grid-column:1/-1;grid-row:span 4;order:-1;cursor:default;background:#16251c}
+.docked .viewer-photo-slide.big img{object-fit:contain}
+.docked .viewer-photo-slide:focus-visible{outline:3px solid var(--ds-deep);outline-offset:2px}
+.docked .viewer-photo-slide figcaption{right:auto;left:8px;bottom:8px;padding:3px 8px;border-radius:4px;background:rgba(22,37,28,.86);font-size:12px}
+.docked .viewer-photo-slide figcaption b{display:none}
+.docked .viewer-photo-empty{grid-column:1/-1;min-height:0;display:block;text-align:left;color:var(--ds-sub)}
+.docked .viewer-photo-empty>:is(span,small){display:none}
+.docked .viewer-photo-empty b{font-size:15px;font-weight:500}
+.docked .viewer-photo-track:has(.viewer-photo-empty){display:block}
+.docked .viewer-note{order:5;margin:24px 0 0;padding:0;border:0;background:none}
+.docked .viewer-note p{margin:6px 0 0;font-size:15px;line-height:1.65;color:var(--ds-ink)}
+
+/* 폰 쓰기 화면: 인원 +/- */
+.people-step{display:none}
+body.ui-v54.mw-compact .process-row{grid-template-columns:minmax(0,1fr) 92px!important}
+body.ui-v54.mw-compact .process-row>label.has-step{display:grid!important;grid-template-columns:48px minmax(0,1fr) 48px;gap:0 6px}
+body.ui-v54.mw-compact .process-row>label.has-step>span{grid-column:1/-1}
+body.ui-v54.mw-compact .has-step>.people-step{display:grid;place-items:center;height:48px;padding:0;border:1px solid #cfd8d0;border-radius:10px;background:#fff;color:#16251c;font-size:24px;line-height:1;font-weight:500;touch-action:manipulation}
+body.ui-v54.mw-compact .has-step>.people-step.minus{order:1}
+body.ui-v54.mw-compact .has-step>input{order:2;height:48px;padding:0!important;text-align:center;font-size:21px!important;font-weight:750;appearance:textfield;-moz-appearance:textfield}
+.has-step>input::-webkit-inner-spin-button{display:none}
+body.ui-v54.mw-compact .has-step>.people-step.plus{order:3}
+body.ui-v54.mw-compact .has-step>i{display:none}
+body.ui-v54.mw-compact .cumulative-field input{height:48px}

@@ -135,7 +135,7 @@
     constructionReports:Object.fromEntries(['minworks-imports-v1','minworks-evaluations-v1','minworks-vendors-v1'].map(key=>{try{return[key,JSON.parse(localStorage.getItem(key)||(key.includes('evaluations')?'{}':'[]'))]}catch{return[key,key.includes('evaluations')?{}:[]]}})),safetyRecords:readArray('SafetyRecordsV1'),tbmReports:readArray('minWorksTbmRecordsV1'),payments:readArray('minWorksPlannedPaymentsV2'),receivables:readArray('minWorksReceivablesV2'),qaBoard:(()=>{try{return JSON.parse(localStorage.getItem('minWorksQaBoardV1')||'{"posts":[],"plans":[]}')}catch{return{posts:[],plans:[]}}})(),savedAt:new Date().toISOString()
   }}
   function cache(payload,nextVersion){baseline=payload;try{localStorage.setItem(CACHE_KEY,JSON.stringify({version:nextVersion,payload}));}catch{/* The current session keeps the acknowledged server copy in memory. */}window.MIN_WORKS_CLOUD_VERSION=nextVersion;version=nextVersion}
-  function isEditing(){if(document.querySelector('#lettersView.active') && ['letterMemo','letter-gemini','letter-pc'].some(id=>document.getElementById(id)?.value.trim()))return true;if(window.MIN_WORKS_VENDOR_DIRTY||window.MIN_WORKS_SAFETY_DIRTY||window.MIN_WORKS_REPORT_DIRTY||window.MIN_WORKS_TRANSACTION||window.MIN_WORKS_TBM_DIRTY)return true;return !!document.querySelector('.modal.show,.daily-editor:not([hidden]),.report-viewer.show,.issue-peek.show,.export-modal.show,.report-download-modal.show')}
+  function isEditing(){if(document.querySelector('#lettersView.active') && ['letterMemo','letter-gemini','letter-pc'].some(id=>document.getElementById(id)?.value.trim()))return true;if(window.MIN_WORKS_VENDOR_DIRTY||window.MIN_WORKS_SAFETY_DIRTY||window.MIN_WORKS_REPORT_DIRTY||window.MIN_WORKS_TRANSACTION||window.MIN_WORKS_TBM_DIRTY)return true;return !!document.querySelector('.modal.show,.daily-editor:not([hidden]),.report-viewer.show:not(.docked),.issue-peek.show,.export-modal.show,.report-download-modal.show')}
   function offerUpdate(){
     if(document.getElementById('companyUpdateButton'))return;
     const button=document.createElement('button');
@@ -284,7 +284,7 @@
       if(node)new MutationObserver(queue).observe(node,{childList:true,subtree:true,attributes:true,attributeFilter:['data-progress','data-status','data-comments','data-due','data-checks','data-issue-owner']});
     });
     document.addEventListener('click',event=>{
-      if(event.target.closest('#savePayment,#saveReceivable,#mwSavePayment,#mwSaveReceivable,#saveIssue,#saveIssueOwnerChange,#createSite,#deleteIssue,#toggleIssueStatus,#addIssueComment,#checkReport,[data-site-edit],[data-site-delete],.record-edit-button,.record-delete-button'))setTimeout(queue,100);
+      if(event.target.closest('#savePayment,#saveReceivable,#mwSavePayment,#mwSaveReceivable,#saveIssue,#saveIssueOwnerChange,#createSite,#deleteIssue,#toggleIssueStatus,#addIssueComment,[data-site-edit],[data-site-delete],.record-edit-button,.record-delete-button'))setTimeout(queue,100);
     });
     document.addEventListener('visibilitychange',poll);
     window.addEventListener('online',poll);
@@ -587,27 +587,7 @@ legacyViewerPhotos.innerHTML='<div class="viewer-photo-head"><div><span class="m
 const reportViewer=document.getElementById('reportViewer');
 let activeReportSite='';
 let activeReportCard=null;
-function reportChecks(card){try{const value=JSON.parse(card?.dataset.checks||'[]');return Array.isArray(value)?value:[]}catch{return[]}}
-function checkActor(){const user=window.MIN_WORKS_USER;if(!user)return null;return{actorId:user.id||`${user.role}:${user.name||'관리자'}`,name:user.role==='admin'?'관리자':user.name,department:user.department||'',rank:user.rank||'',checkedAt:new Date().toISOString()}}
-function checkName(record){return [record.department,record.name,record.rank].filter(Boolean).join(' ')}
-function checkTime(value){if(!value)return '시간 미기록';return new Intl.DateTimeFormat('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}).format(new Date(value))}
 function safeText(value){const node=document.createElement('span');node.textContent=String(value||'');return node.innerHTML}
-function renderCardCheckSummaries(){
-  document.querySelectorAll('.report-card').forEach(card=>{
-    const records=reportChecks(card);
-    let summary=card.querySelector('.card-check-summary');
-    if(!summary){summary=document.createElement('div');summary.className='card-check-summary';card.appendChild(summary)}
-    summary.classList.toggle('none',records.length===0);
-    summary.innerHTML=records.length?`<span class="material-symbols-rounded">visibility</span><b>확인 ${records.length}명</b><span>${records.map(record=>safeText(checkName(record))).join(' · ')}</span><em>확인자 보기</em>`:`<span class="material-symbols-rounded">visibility_off</span><b>확인 0명</b><span>아직 확인한 사람이 없습니다.</span>`;
-  });
-}
-function renderCheckHistory(){
-  const records=reportChecks(activeReportCard),actor=checkActor();
-  document.getElementById('checkCount').textContent=records.length+'명 확인';
-  document.getElementById('checkPeople').innerHTML=records.length?records.map(r=>`<div class="check-person"><i>${safeText((r.name||'?')[0])}</i><span>${safeText(checkName(r))}</span><small>${safeText(checkTime(r.checkedAt))}</small></div>`).join(''):'<span class="empty-check">아직 확인한 사람이 없습니다.</span>';
-  const checked=actor&&records.some(r=>r.actorId===actor.actorId);
-  const button=document.getElementById('checkReport');button.disabled=!actor||checked;button.classList.toggle('checked',checked);button.innerHTML=checked?'<span class="material-symbols-rounded">done_all</span>확인 완료':'<span class="material-symbols-rounded">done</span>확인했습니다';
-}
 function attachReportCard(card){card.addEventListener('click',()=>{
   activeReportCard=card;
   activeReportSite=card.dataset.site;
@@ -617,7 +597,6 @@ function attachReportCard(card){card.addEventListener('click',()=>{
   document.getElementById('editOwnReport').classList.toggle('visible',card.dataset.author===currentUser);
   window.MIN_WORKS_BATCH?.renderViewer(card);
   renderViewerPhotos(card);
-  renderCheckHistory();
   reportViewer.classList.add('show');
 })}
 let viewerPhotoIndex=0;
@@ -653,7 +632,7 @@ function recordId(element,type){
 }
 function removeReportCard(card){const group=card.closest('.date-group');card.remove();if(group&&!group.querySelector('.report-card'))group.remove()}
 function syncSiteIssueAlerts(){document.querySelectorAll('[data-issue-site]').forEach(alert=>{const site=alert.dataset.issueSite;if(![...document.querySelectorAll('.issue-detail-card')].some(card=>card.dataset.issueCard===site))alert.closest('span').innerHTML='<em class="status ok">이슈 없음</em>'})}
-function refreshAfterRecordDelete(){window.MIN_WORKS_BATCH?.queueRefresh();renderCardCheckSummaries();updateSiteManagersFromReports();updateRecentReportLinks();refreshIssueSummary();syncSiteIssueAlerts();window.refreshProjectStatuses?.();window.refreshMinWorksSummary?.()}
+function refreshAfterRecordDelete(){window.MIN_WORKS_BATCH?.queueRefresh();updateSiteManagersFromReports();updateRecentReportLinks();refreshIssueSummary();syncSiteIssueAlerts();window.refreshProjectStatuses?.();window.refreshMinWorksSummary?.()}
 function canDeleteReport(card){
   const user=window.MIN_WORKS_USER;
   return user?.role==='admin'||Boolean(user&&card&&(card.dataset.authorId?card.dataset.authorId===user.id:card.dataset.author===currentUser));
@@ -669,14 +648,6 @@ reportDeleteButton.addEventListener('click',()=>{
   if(!confirm(`${card.dataset.site} · ${title}\n\n이 공사일보를 삭제할까요? 삭제 후 되돌릴 수 없습니다.`))return;
   saveDeletedRecord('reports',recordId(card,'reports'));removeReportCard(card);reportViewer.classList.remove('show');activeReportCard=null;refreshAfterRecordDelete();notify('공사일보를 삭제했습니다.');
 });
-document.getElementById('checkReport').addEventListener('click',()=>{
-  if(!activeReportCard)return;const actor=checkActor();if(!actor)return notify('로그인 정보를 확인하지 못했습니다.');const records=reportChecks(activeReportCard);
-  if(!records.some(r=>r.actorId===actor.actorId)){records.push(actor);activeReportCard.dataset.checks=JSON.stringify(records)}
-  renderCheckHistory();notify('확인 기록이 남았습니다.');
-  renderCardCheckSummaries();
-});
-renderCardCheckSummaries();
-
 // 공사일보 현장별 필터
 document.querySelectorAll('.daily-filter button').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.daily-filter button').forEach(x=>x.classList.remove('active'));
