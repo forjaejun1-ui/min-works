@@ -1476,12 +1476,47 @@ applyExtendedSettings();
     list.querySelectorAll('[data-site-clean]').forEach(button=>button.addEventListener('click',()=>requestSiteCleanup(button.closest('[data-storage-site]').dataset.storageSite)));
   }
   function reportText(card){const processes=Array.isArray(card.reportProcesses)?card.reportProcesses:[];return [`MIN WORKS 공사일보`,`현장: ${card.dataset.site||''}`,`작성일: ${card.dataset.reportDate||''}`,`작성자: ${card.querySelector('.report-author b')?.textContent||''}`,`요약: ${card.querySelector('div>p')?.textContent||''}`,...processes.map(item=>`${item.name}: 금일 ${item.today||0}명 / 누계 ${item.cumulative||0}명 / ${item.work||'작업내용 없음'}`)].join('\r\n')}
-  async function exportSiteZip(site){
-    const selected=cards().filter(card=>card.dataset.site===site);if(!selected.length)return notify('내보낼 자료가 없습니다.');notify('현장 ZIP 파일을 만들고 있습니다.');
-    const entries=[];for(let index=0;index<selected.length;index+=1){const card=selected[index],base=`${safe(site)}/${safe(card.dataset.reportDate||`일보_${index+1}`)}`;entries.push({name:`${base}/공사일보.txt`,data:encoder.encode(reportText(card))});for(let photoIndex=0;photoIndex<cardPhotos(card).length;photoIndex+=1){const photo=cardPhotos(card)[photoIndex];try{const blob=await fetch(photo.src).then(response=>response.blob()),extension=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');entries.push({name:`${base}/사진_${photoIndex+1}.${extension}`,data:new Uint8Array(await blob.arrayBuffer())})}catch{}}}
-    const blob=new Blob([makeZip(entries)],{type:'application/zip'}),anchor=document.createElement('a');anchor.href=URL.createObjectURL(blob);anchor.download=`${safe(site)}_MIN_WORKS_현장자료.zip`;anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),3000);markExported(site,'ZIP');notify(`${site} 현장 ZIP을 저장했습니다.`);document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site,type:'ZIP'}}));
+  // PC 크롬·엣지에서는 저장할 위치를 먼저 고릅니다. 지원하지 않는 기기(아이폰 등)는 기기의 기본 위치로 내려받습니다.
+  async function pickZipTarget(name){
+    if(!window.showSaveFilePicker)return null;
+    try{return await window.showSaveFilePicker({id:'minworks-zip',startIn:'downloads',suggestedName:name,types:[{description:'ZIP 파일',accept:{'application/zip':['.zip']}}]})}
+    catch(error){if(error.name==='AbortError')return false;console.warn('Save picker unavailable',error);return null}
   }
-  function makeZip(entries){const local=[],central=[];let offset=0;const now=new Date(),time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();entries.forEach(entry=>{const name=encoder.encode(entry.name),data=entry.data instanceof Uint8Array?entry.data:new Uint8Array(entry.data),crc=crc32(data),header=concat(le32(0x04034b50),le16(20),le16(0),le16(0),le16(time),le16(date),le32(crc),le32(data.length),le32(data.length),le16(name.length),le16(0),name);local.push(header,data);const center=concat(le32(0x02014b50),le16(20),le16(20),le16(0),le16(0),le16(time),le16(date),le32(crc),le32(data.length),le32(data.length),le16(name.length),le16(0),le16(0),le16(0),le16(0),le32(0),le32(offset),name);central.push(center);offset+=header.length+data.length});const centralData=concat(...central),localData=concat(...local),end=concat(le32(0x06054b50),le16(0),le16(0),le16(entries.length),le16(entries.length),le32(centralData.length),le32(localData.length),le16(0));return concat(localData,centralData,end)}
+  let zipBusy=false;
+  async function exportSiteZip(site){
+    if(zipBusy)return notify('ZIP 파일을 만들고 있습니다. 잠시만 기다려 주세요.');
+    const selected=cards().filter(card=>card.dataset.site===site);if(!selected.length)return notify('내보낼 자료가 없습니다.');
+    zipBusy=true;
+    try{
+      const fileName=`${safe(site)}_MIN_WORKS_현장자료.zip`,target=await pickZipTarget(fileName);
+      if(target===false)return notify('ZIP 저장을 취소했습니다.');
+      const total=selected.reduce((sum,card)=>sum+cardPhotos(card).length,0),entries=[],used=new Set();let done=0,missing=0;
+      notify('현장 ZIP 파일을 만들고 있습니다.');
+      for(let index=0;index<selected.length;index+=1){
+        const card=selected[index],folder=`${safe(site)}/${safe(card.dataset.reportDate||`일보_${index+1}`)}`;
+        // 같은 날짜의 일보가 여러 건이면 폴더를 나눠 서로 덮어쓰지 않게 합니다.
+        let base=folder;for(let n=2;used.has(base);n+=1)base=`${folder}_${n}`;used.add(base);
+        entries.push({name:`${base}/공사일보.txt`,data:encoder.encode(reportText(card))});
+        for(let photoIndex=0;photoIndex<cardPhotos(card).length;photoIndex+=1){
+          const photo=cardPhotos(card)[photoIndex];
+          try{
+            const response=await fetch(photo.src);if(!response.ok)throw Error(`사진 응답 ${response.status}`);
+            const blob=await response.blob(),extension=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+            entries.push({name:`${base}/사진_${photoIndex+1}.${extension}`,data:new Uint8Array(await blob.arrayBuffer())});
+          }catch(error){missing+=1;console.warn('ZIP photo skipped',error)}
+          done+=1;if(done%10===0&&done<total)notify(`사진을 담고 있습니다. ${done} / ${total}장`);
+        }
+      }
+      const blob=new Blob([makeZip(entries)],{type:'application/zip'});
+      if(target){const writer=await target.createWritable();try{await writer.write(blob);await writer.close()}catch(error){await writer.abort().catch(()=>{});throw error}}
+      else{const anchor=document.createElement('a');anchor.href=URL.createObjectURL(blob);anchor.download=fileName;anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),60000)}
+      if(missing){const exported=read(EXPORTED_KEY,{});delete exported[site];localStorage.setItem(EXPORTED_KEY,JSON.stringify(exported));alert(`ZIP은 저장했지만 사진 ${total}장 중 ${missing}장을 담지 못했습니다.\n인터넷 연결을 확인하고 다시 받아 주세요. 다 담길 때까지 앱 자료를 정리하지 마세요.`);return}
+      markExported(site,'ZIP');notify(target?`${target.name} 파일을 선택한 위치에 저장했습니다.`:`${site} 현장 ZIP을 내려받았습니다.`);
+      document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site,type:'ZIP'}}));
+    }catch(error){console.error('ZIP export failed',error);alert(`ZIP 파일을 저장하지 못했습니다. 저장 위치와 남은 용량을 확인해 주세요.\n${error.message}`)}
+    finally{zipBusy=false}
+  }
+  function makeZip(entries){const local=[],central=[];let offset=0;const now=new Date(),time=(now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1),date=((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();entries.forEach(entry=>{const name=encoder.encode(entry.name),data=entry.data instanceof Uint8Array?entry.data:new Uint8Array(entry.data),crc=crc32(data),header=concat(le32(0x04034b50),le16(20),le16(0x0800),le16(0),le16(time),le16(date),le32(crc),le32(data.length),le32(data.length),le16(name.length),le16(0),name);local.push(header,data);const center=concat(le32(0x02014b50),le16(20),le16(20),le16(0x0800),le16(0),le16(time),le16(date),le32(crc),le32(data.length),le32(data.length),le16(name.length),le16(0),le16(0),le16(0),le16(0),le32(0),le32(offset),name);central.push(center);offset+=header.length+data.length});const centralData=concat(...central),localData=concat(...local),end=concat(le32(0x06054b50),le16(0),le16(0),le16(entries.length),le16(entries.length),le32(centralData.length),le32(localData.length),le16(0));return concat(localData,centralData,end)}
   const crcTable=(()=>{const table=new Uint32Array(256);for(let n=0;n<256;n+=1){let value=n;for(let k=0;k<8;k+=1)value=(value&1)?0xedb88320^(value>>>1):value>>>1;table[n]=value>>>0}return table})();
   function crc32(data){let crc=0xffffffff;for(const value of data)crc=crcTable[(crc^value)&255]^(crc>>>8);return (crc^0xffffffff)>>>0}
   function le16(value){return new Uint8Array([value&255,(value>>>8)&255])}function le32(value){return new Uint8Array([value&255,(value>>>8)&255,(value>>>16)&255,(value>>>24)&255])}function concat(...arrays){const length=arrays.reduce((sum,array)=>sum+array.length,0),result=new Uint8Array(length);let offset=0;arrays.forEach(array=>{result.set(array,offset);offset+=array.length});return result}
