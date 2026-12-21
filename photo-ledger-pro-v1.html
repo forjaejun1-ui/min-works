@@ -360,6 +360,7 @@ body{padding-left:228px;padding-top:76px}
 .caption{height:10.5mm;border-top:.35mm solid #d9e2ec;padding:1.8mm 3mm;font-size:8.5pt;display:grid;grid-template-columns:20mm 1fr;align-items:center;gap:2mm;overflow:hidden;background:#fff}
 .layout-6 .caption{height:8.5mm;font-size:7.5pt;grid-template-columns:16mm 1fr;padding:1.2mm 2mm}
 .caption .num{font-weight:900;color:var(--navy)}
+.caption .stage-tag{display:inline-block;margin-right:2mm;padding:.3mm 1.8mm;border:.3mm solid currentColor;border-radius:1mm;font-weight:900;color:var(--navy)}
 .caption .txt{font-weight:700;color:#243b53;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .footer{height:7mm;border-top:.3mm solid #d9e2ec;margin-top:3.5mm;padding-top:2mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#829ab1;font-weight:700}
 .empty-slot{background:#f8fafc;color:#9fb3c8;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:700}
@@ -754,7 +755,7 @@ body{padding-left:228px;padding-top:76px}
     <option value="">단계 유지</option>
     <option value="before">공사 전</option>
     <option value="during">공사 중</option>
-    <option value="complete">준공</option>
+    <option value="complete">공사 후 (준공)</option>
     <option value="unclassified">미분류</option>
    </select>
    <input id="bulkSpace" list="spaceOptions" placeholder="공간명 일괄 적용">
@@ -850,7 +851,7 @@ body{padding-left:228px;padding-top:76px}
  <div><b id="dockSelectedCount">0장 선택</b><small>선택 사진 빠른 단계 지정</small></div>
  <button data-dock-stage="before">공사 전</button>
  <button data-dock-stage="during">공사 중</button>
- <button data-dock-stage="complete">준공</button>
+ <button data-dock-stage="complete">공사 후</button>
  <button id="dockEditBtn">일괄 수정</button>
  <button id="dockClearBtn">선택 해제</button>
 </div>
@@ -937,7 +938,7 @@ body{padding-left:228px;padding-top:76px}
 'use strict';
 const APP_VERSION='3.7.2';
 const DB_NAME='JGDPhotoToolDB_v2', DB_VERSION=2, STORE='projects', ASSET_STORE='assets';
-const STAGES={before:{label:'공사 전',order:10},during:{label:'공사 중',order:20},complete:{label:'준공',order:30},unclassified:{label:'미분류',order:99}};
+const STAGES={before:{label:'공사 전',order:10},during:{label:'공사 중',order:20},complete:{label:'공사 후',order:30},unclassified:{label:'미분류',order:99}};
 const $=id=>document.getElementById(id); const $$=s=>[...document.querySelectorAll(s)];
 
 const uid=()=>{
@@ -1223,9 +1224,9 @@ if($('outputOption')){
 
 function inferStage(path=''){
   const s=path.toLowerCase().replace(/\s/g,'');
-  if(/공사전|착공전|before/.test(s))return'before';
+  if(/공사전|착공전|시공전|작업전|before/.test(s))return'before';
   if(/공사중|시공중|during|process/.test(s))return'during';
-  if(/준공|완료|complete|after/.test(s))return'complete';
+  if(/준공|완료|공사후|시공후|작업후|complete|after/.test(s))return'complete';
   return'';
 }
 
@@ -1425,7 +1426,7 @@ function renderPhotos(){
         <select data-action="stage">
           <option value="before" ${p.stage==='before'?'selected':''}>공사 전</option>
           <option value="during" ${p.stage==='during'?'selected':''}>공사 중</option>
-          <option value="complete" ${p.stage==='complete'?'selected':''}>준공</option>
+          <option value="complete" ${p.stage==='complete'?'selected':''}>공사 후 (준공)</option>
           <option value="unclassified" ${p.stage==='unclassified'?'selected':''}>미분류</option>
         </select>
         <input data-action="space" value="${esc(p.space)}" list="spaceOptions" placeholder="공간명 (예: 2층 과학실)">
@@ -2098,26 +2099,28 @@ function pageHtml(page,index){
       continue;
     }
     const txtParts=[p.space,p.trade].filter(Boolean).join(' · ');
+    const slotStage=p.stage!=='unclassified'&&STAGES[p.stage]?STAGES[p.stage].label:'';
     const displayPhoto = {...p,fitMode:'contain',x:0,y:0,zoom:1};
     slots.push(`<div class="slot" data-slot-idx="${i}" data-photo-id="${p.id}" draggable="true" title="더블클릭: 위치 맞춤 편집 | 드래그: 다른 슬롯으로 이동">
       <div class="frame"><img src="${photoUrl(p)}" style="${calcImageStyle(displayPhoto, slotAspect)}" alt=""></div>
       <div class="caption">
         <span class="num">${numLabel}</span>
-        <span class="txt">${esc(txtParts||'미지정')}</span>
+        <span class="txt">${slotStage?`<b class="stage-tag">${esc(slotStage)}</b>`:''}${esc(txtParts||(slotStage?'':'미지정'))}</span>
       </div>
     </div>`);
   }
 
-  const first=state.photos.find(x=>x.id===ids[0]);
-  const stageLabel=first ? (STAGES[first.stage]?.label||'미분류') : '미분류';
-  const locationLabel=state.project.locationName ? (' · ' + state.project.locationName) : '';
+  // 한 장에 전·중·후가 섞여 있으면 모두 적고, 구분을 안 고른 사진은 출력물에 '미분류'로 찍지 않는다.
+  const pageStages=new Set(ids.map(id=>state.photos.find(x=>x.id===id)?.stage).filter(s=>s&&s!=='unclassified'&&STAGES[s]));
+  const stageLabel=[...pageStages].sort((a,b)=>STAGES[a].order-STAGES[b].order).map(s=>STAGES[s].label).join(' / ');
+  const contextLabel=[stageLabel,state.project.locationName].filter(Boolean).join(' · ');
 
   return `<section class="print-page orientation-${orientation}">
     <div class="page-rotator">
     <div class="page-inner">
       <div class="doc-header">
         <div class="doc-title">${esc(state.project.documentTitle||'준공사진대지')}</div>
-        <div class="doc-context">${esc(state.project.siteName||'공사명 미입력')}<br>${esc(stageLabel)}${esc(locationLabel)}</div>
+        <div class="doc-context">${esc(state.project.siteName||'공사명 미입력')}<br>${esc(contextLabel)}</div>
       </div>
       <div class="slots layout-${layout}">${slots.join('')}</div>
       <div class="footer">

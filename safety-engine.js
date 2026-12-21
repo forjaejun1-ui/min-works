@@ -390,7 +390,7 @@ function renderSafetyCostPage1(){
     <tr>
       <td>${esc(c.name)}</td>
       <td><input type="number" step="1" data-key="sc_prev_${c.id}" class="sc-prev" data-sc-cat="${c.id}" placeholder="0"></td>
-      <td><input type="number" step="1" data-key="sc_month_${c.id}" class="readonly sc-month" data-sc-cat="${c.id}" readonly value="0"></td>
+      <td><input type="number" step="1" data-key="sc_month_${c.id}" class="sc-month" data-sc-cat="${c.id}" placeholder="0"></td>
       <td><input type="number" step="1" data-key="sc_cum_${c.id}" class="readonly sc-cum" data-sc-cat="${c.id}" readonly value="0"></td>
       <td><input type="text" data-key="sc_note_${c.id}"></td>
     </tr>`).join('');
@@ -427,7 +427,7 @@ function renderSafetyCostPage1(){
 
     <div class="sc-section">
       <div class="sc-section-title">사용금액</div>
-      <div class="sc-hint">2페이지 항목별 사용내역의 금액 소계가 각 항목의 <b>당월 사용 금액</b>으로 자동 반영됩니다. 사용 누계는 전월 누계 + 당월 금액으로 계산됩니다.</div>
+      <div class="sc-hint"><b>당월 사용 금액</b>을 바로 적으면 항목별 내역의 금액칸에도 들어갑니다. 항목별 내역에 단가·수량을 적었거나 금액이 여러 줄이면 그 합계가 자동으로 표시됩니다. 사용 누계는 전월 누계 + 당월 금액입니다.</div>
       <div class="table-wrap">
         <table class="sc-cost-table">
           <colgroup><col style="width:40%"><col style="width:16%"><col style="width:16%"><col style="width:16%"><col style="width:12%"></colgroup>
@@ -524,7 +524,7 @@ function renderSafetyCostDetailGroup(cat){
       <td><input type="number" step="1" data-key="sc_d_${cat.id}_${rowId}_price" data-sc-price="${cat.id}_${rowId}"></td>
       <td><input type="text" data-key="sc_d_${cat.id}_${rowId}_unit"></td>
       <td><input type="number" step="1" min="0" data-key="sc_d_${cat.id}_${rowId}_qty" data-sc-qty="${cat.id}_${rowId}"></td>
-      <td><input type="number" step="1" data-key="sc_d_${cat.id}_${rowId}_amount" data-sc-amount="${cat.id}_${rowId}" class="readonly" readonly value="0"></td>
+      <td><input type="number" step="1" data-key="sc_d_${cat.id}_${rowId}_amount" data-sc-amount="${cat.id}_${rowId}" placeholder="0"></td>
       <td><input type="text" data-key="sc_d_${cat.id}_${rowId}_rate" placeholder="%"></td>
       <td class="sc-detail-action-cell">
         <button type="button" class="sc-detail-delete" data-sc-detail-delete="${cat.id}" data-sc-detail-row="${rowId}" title="${displayIndex+1}번 행 삭제">삭제</button>
@@ -574,7 +574,7 @@ function renderSafetyCostPage2(){
     <div class="sc-field-grid">
       ${scField('sc_detail_month','작성년월','text',{readonly:true})}
     </div>
-    <div class="sc-hint">단가 × 수량으로 금액이 자동 계산되고, 각 항목 소계가 1페이지의 당월 사용 금액으로 자동 반영됩니다.</div>
+    <div class="sc-hint">단가와 수량을 적으면 금액이 자동 계산되고, 금액만 바로 적어도 됩니다. 각 항목 소계는 안전관리비 내역의 당월 사용 금액과 서로 맞춰집니다.</div>
     <div class="sc-detail-columns">${SAFETY_COST_CATEGORIES.map(renderSafetyCostDetailGroup).join('')}</div>
   </div>`;
 }
@@ -644,12 +644,13 @@ function renderSafetyAttachmentSlot(type,slotId,label,displayIndex,withDesc=fals
   return `<div class="sc-attach-card ${withDesc?'sc-photo-card':''}" data-sc-card="${id}">
     <button type="button" class="sc-slot-delete" data-sc-delete-slot="${type}" data-sc-slot-id="${slotId}">칸 삭제</button>
     <div class="sc-attach" data-sc-attach="${id}">
-      <input type="file" accept="image/*" data-sc-file="${id}">
+      <input type="file" accept="image/*"${type==='photo'?' multiple':''} data-sc-file="${id}">
       <label class="sc-attach-label" data-sc-label="${id}">
-        <span><b>${esc(label)} ${displayIndex+1}</b><br>클릭하거나 사진 파일을 끌어놓으세요.</span>
+        <span><b>${esc(label)} ${displayIndex+1}</b><br>클릭하거나 사진 파일을 끌어놓으세요.${type==='photo'?'<br>여러 장을 한 번에 고를 수 있습니다.':''}</span>
       </label>
       <img data-sc-preview="${id}" alt="${esc(label)} ${displayIndex+1}">
       <div class="sc-attach-actions">
+        <button type="button" data-sc-rotate="${id}" title="오른쪽으로 90도 돌리기">돌리기</button>
         <button type="button" data-sc-change="${id}">수정</button>
         <button type="button" data-sc-remove="${id}">사진 삭제</button>
       </div>
@@ -696,7 +697,7 @@ function renderSafetyCostPage4(){
       ${scField('sc_photo_date','날짜','date')}
       ${scField('sc_photo_type','종류')}
     </div>
-    <div class="sc-photo-toolbar"><span>사진은 한 장에 4컷으로 출력됩니다.</span><button type="button" class="sc-add-slot" data-sc-add-slot="photo">+ 사진 추가</button></div>
+    <div class="sc-photo-toolbar"><span>사진은 한 장에 4컷으로 출력됩니다.</span><div class="sc-photo-buttons"><button type="button" class="sc-add-slot" data-sc-add-photos>+ 사진 여러 장 추가</button><button type="button" class="sc-add-slot" data-sc-add-slot="photo">+ 빈 칸 추가</button><input type="file" accept="image/*" multiple hidden data-sc-photos-input></div></div>
     <div class="sc-attach-grid sc-photo-grid">${ids.map((slotId,i)=>renderSafetyAttachmentSlot('photo',slotId,'현장사진',i,true)).join('')}</div>
   </div>`;
 }
@@ -751,7 +752,7 @@ function safetyCostImageKey(slot){
   return `SafetyV27:CostImage:${slot}`;
 }
 
-function compressSafetyCostImage(file,maxWidth=1800,quality=.84){
+function compressSafetyCostImage(file,maxWidth=1800,quality=.84,maxHeight=Infinity){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onerror=reject;
@@ -760,7 +761,8 @@ function compressSafetyCostImage(file,maxWidth=1800,quality=.84){
       img.onerror=reject;
       img.onload=()=>{
         let w=img.width,h=img.height;
-        if(w>maxWidth){h=Math.round(h*(maxWidth/w));w=maxWidth;}
+        const scale=Math.min(1,maxWidth/w,maxHeight/h);
+        w=Math.round(w*scale);h=Math.round(h*scale);
         const c=document.createElement('canvas');
         c.width=w;c.height=h;
         const ctx=c.getContext('2d');
@@ -771,6 +773,71 @@ function compressSafetyCostImage(file,maxWidth=1800,quality=.84){
     };
     reader.readAsDataURL(file);
   });
+}
+
+// 이 기기 저장공간(localStorage)은 작다. 사진이 꽉 채우면 입력 내용까지 저장이 안 되므로 여유를 남긴다.
+function storeSafetyCostImage(id,data){
+  const key=safetyCostImageKey(id),reserve='SafetyV27:SpaceCheck',previous=localStorage.getItem(key);
+  try{
+    localStorage.setItem(key,data);
+    localStorage.setItem(reserve,'0'.repeat(100000));
+  }catch(error){
+    if(previous===null) localStorage.removeItem(key);
+    else localStorage.setItem(key,previous);
+    throw Object.assign(new Error('저장공간 부족'),{full:true});
+  }finally{localStorage.removeItem(reserve);}
+}
+
+const safetyCostSlotType=id=>String(id).split('_')[0];
+const compressSafetyCostFile=(file,type)=>type==='photo'?compressSafetyCostImage(file,1200,.76,1200):compressSafetyCostImage(file);
+
+function rotateSafetyCostImage(data){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();
+    img.onerror=reject;
+    img.onload=()=>{
+      const c=document.createElement('canvas');
+      c.width=img.height;c.height=img.width;
+      const ctx=c.getContext('2d');
+      ctx.translate(c.width,0);ctx.rotate(Math.PI/2);
+      ctx.drawImage(img,0,0);
+      resolve(c.toDataURL('image/jpeg',.85));
+    };
+    img.src=data;
+  });
+}
+
+// 고른 사진을 startId 칸부터 넣고, 나머지는 빈 칸을 채운 뒤 모자라면 칸을 늘린다.
+let safetyCostAdding=false;
+async function addSafetyCostPhotos(fileList,startId=null){
+  if(safetyCostAdding){status.textContent='사진을 추가하는 중입니다. 잠시만 기다려 주세요.';return;}
+  const files=[...fileList].filter(file=>String(file.type||'').startsWith('image/'));
+  if(!files.length){status.textContent='이미지 파일만 첨부할 수 있습니다.';return;}
+  safetyCostAdding=true;
+  let added=0,failed=0,full=false;
+  try{
+    localStorage.setItem(storageKey(),JSON.stringify(values()));
+    const ids=[...safetyCostSlotIds('photo')];
+    const empty=ids.filter(id=>id!==startId&&!localStorage.getItem(safetyCostImageKey('photo_'+id)));
+    const targets=startId===null?empty:[startId,...empty];
+    for(const file of files){
+      status.textContent=`사진 추가 중 ${added+failed+1} / ${files.length}`;
+      let data;
+      try{data=await compressSafetyCostFile(file,'photo');}catch{failed++;continue;}
+      const isNew=!targets.length;
+      const slotId=isNew?Math.max(-1,...ids.map(Number))+1:targets[0];
+      try{storeSafetyCostImage('photo_'+slotId,data);}catch{full=true;break;}
+      if(isNew) ids.push(slotId);else targets.shift();
+      added++;
+    }
+    saveSafetyCostSlotIds('photo',ids);
+  }catch{full=true;}
+  finally{safetyCostAdding=false;}
+  if(currentId==='safety-cost-statement'){saveDraft();rerenderSafetyCostKeepPosition(safetyCostPage);}
+  status.textContent=`사진 ${added}장을 추가했습니다.`
+    +(failed?` ${failed}장은 불러오지 못했습니다.`:'')
+    +(full?` 이 기기 저장공간이 부족해 ${files.length-added-failed}장은 넣지 못했습니다.`:'');
+  if(full) alert(status.textContent+'\n출력한 뒤 필요 없는 사진을 지우고 다시 추가해 주세요.');
 }
 
 function loadSafetyCostImages(){
@@ -785,6 +852,14 @@ function loadSafetyCostImages(){
 }
 
 function wireSafetyCostImages(){
+  const photosInput=paper.querySelector('[data-sc-photos-input]');
+  paper.querySelector('[data-sc-add-photos]')?.addEventListener('click',()=>photosInput.click());
+  photosInput?.addEventListener('change',async()=>{
+    const files=[...photosInput.files];
+    photosInput.value='';
+    if(files.length) await addSafetyCostPhotos(files);
+  });
+
   paper.querySelectorAll('[data-sc-add-slot]').forEach(btn=>{
     btn.addEventListener('click',()=>addSafetyCostSlot(btn.dataset.scAddSlot));
   });
@@ -800,6 +875,9 @@ function wireSafetyCostImages(){
     const input=slot.querySelector(`[data-sc-file="${id}"]`);
     const label=slot.querySelector(`[data-sc-label="${id}"]`);
     const change=slot.querySelector(`[data-sc-change="${id}"]`);
+    const rotate=slot.querySelector(`[data-sc-rotate="${id}"]`);
+    const isPhoto=safetyCostSlotType(id)==='photo';
+    const slotId=Number(String(id).split('_')[1]);
     const remove=slot.querySelector(`[data-sc-remove="${id}"]`);
     const img=slot.querySelector(`[data-sc-preview="${id}"]`);
 
@@ -810,18 +888,31 @@ function wireSafetyCostImages(){
         return;
       }
       try{
-        const data=await compressSafetyCostImage(file);
-        localStorage.setItem(safetyCostImageKey(id),data);
+        const data=await compressSafetyCostFile(file,safetyCostSlotType(id));
+        storeSafetyCostImage(id,data);
         img.src=data;
         slot.classList.add('has-image');
         status.textContent='증빙 이미지를 저장했습니다.';
       }catch(e){
-        status.textContent='이미지를 불러오지 못했습니다.';
+        status.textContent=e?.full?'이 기기 저장공간이 부족해 사진을 넣지 못했습니다. 필요 없는 사진을 지워 주세요.':'이미지를 불러오지 못했습니다.';
       }
     };
 
     label.addEventListener('click',()=>input.click());
     change.addEventListener('click',()=>input.click());
+    rotate.addEventListener('click',async()=>{
+      const data=localStorage.getItem(safetyCostImageKey(id));
+      if(!data||rotate.disabled) return;
+      rotate.disabled=true;
+      try{
+        const turned=await rotateSafetyCostImage(data);
+        storeSafetyCostImage(id,turned);
+        img.src=turned;
+        status.textContent='사진을 오른쪽으로 90도 돌렸습니다.';
+      }catch(e){
+        status.textContent=e?.full?'이 기기 저장공간이 부족해 돌린 사진을 저장하지 못했습니다.':'사진을 돌리지 못했습니다.';
+      }finally{rotate.disabled=false;}
+    });
     remove.addEventListener('click',()=>{
       localStorage.removeItem(safetyCostImageKey(id));
       img.removeAttribute('src');
@@ -829,9 +920,10 @@ function wireSafetyCostImages(){
       status.textContent='첨부 사진을 삭제했습니다.';
     });
     input.addEventListener('change',async()=>{
-      const file=input.files&&input.files[0];
-      await applyFile(file);
+      const files=[...(input.files||[])];
       input.value='';
+      if(isPhoto&&files.length>1) await addSafetyCostPhotos(files,slotId);
+      else await applyFile(files[0]);
     });
     ['dragenter','dragover'].forEach(type=>slot.addEventListener(type,event=>{
       event.preventDefault();
@@ -845,8 +937,9 @@ function wireSafetyCostImages(){
     slot.addEventListener('drop',async event=>{
       event.preventDefault();
       slot.classList.remove('is-dragover');
-      const file=[...(event.dataTransfer?.files||[])].find(item=>String(item.type||'').startsWith('image/'));
-      await applyFile(file);
+      const files=[...(event.dataTransfer?.files||[])].filter(item=>String(item.type||'').startsWith('image/'));
+      if(isPhoto&&files.length>1) await addSafetyCostPhotos(files,slotId);
+      else await applyFile(files[0]);
     });
   });
 }
@@ -864,7 +957,21 @@ function scMoneyText(n){
   return Math.round(Number(n)||0).toLocaleString('ko-KR');
 }
 
-function updateSafetyCostCalculations(){
+// 당월 사용 금액을 1페이지에서 바로 적을 수 있는지 정한다.
+// 금액이 한 줄 이하이고 그 줄이 단가×수량 계산이 아니면 그 줄이 1페이지 입력을 받는다. 아니면 null(자동 합계).
+function safetyCostDirectRow(catId){
+  const text=(rowId,key)=>String(paper.querySelector(`[data-key="sc_d_${catId}_${rowId}_${key}"]`)?.value||'').trim();
+  const rows=safetyCostDetailRowIds(catId);
+  const filled=rows.filter(rowId=>scNum(`sc_d_${catId}_${rowId}_amount`)!==0||(text(rowId,'price')&&text(rowId,'qty')));
+  if(filled.length>1) return null;
+  const candidates=filled.length?filled:rows;
+  return candidates.find(rowId=>!text(rowId,'price')&&!text(rowId,'qty'))??null;
+}
+function setSafetyCostAuto(el,auto,title){
+  el.readOnly=auto;el.classList.toggle('readonly',auto);el.title=auto?title:'금액 (원)';
+}
+
+function updateSafetyCostCalculations(source=null){
   if(currentId!=='safety-cost-statement') return;
 
   const ym=paper.querySelector('[data-key="sc_yearMonth"]')?.value||'';
@@ -884,14 +991,24 @@ function updateSafetyCostCalculations(){
     rowIds.forEach(rowId=>{
       const price=scNum(`sc_d_${cat.id}_${rowId}_price`);
       const qty=scNum(`sc_d_${cat.id}_${rowId}_qty`);
-      const amount=price*qty;
-      scSet(`sc_d_${cat.id}_${rowId}_amount`,amount);
-      sub+=amount;
+      const field=key=>paper.querySelector(`[data-key="sc_d_${cat.id}_${rowId}_${key}"]`);
+      const amountEl=field('amount');
+      const auto=Boolean(field('price')?.value.trim()&&field('qty')?.value.trim());
+      if(auto) scSet(`sc_d_${cat.id}_${rowId}_amount`,price*qty);
+      else if(amountEl&&(amountEl.readOnly||(amountEl!==source&&!scNum(`sc_d_${cat.id}_${rowId}_amount`)))) amountEl.value='';
+      if(amountEl) setSafetyCostAuto(amountEl,auto,'단가 × 수량으로 자동 계산된 금액 (원)');
+      sub+=scNum(`sc_d_${cat.id}_${rowId}_amount`);
     });
     scSet(`sc_sub_${cat.id}`,sub);
     const subText=paper.querySelector(`[data-sc-subtotal="${cat.id}"]`);
     if(subText) subText.textContent=scMoneyText(sub);
-    scSet(`sc_month_${cat.id}`,sub);
+    const monthEl=paper.querySelector(`[data-key="sc_month_${cat.id}"]`);
+    if(monthEl&&monthEl!==source){
+      const direct=safetyCostDirectRow(cat.id)!==null;
+      if(direct&&!sub) monthEl.value='';
+      else scSet(`sc_month_${cat.id}`,sub);
+      setSafetyCostAuto(monthEl,!direct,'항목별 내역의 합계 (원) · 고치려면 항목별 내역에서 수정하세요');
+    }
 
     const prev=scNum(`sc_prev_${cat.id}`);
     const cum=prev+sub;
@@ -923,9 +1040,21 @@ function wireSafetyCost(){
     ));
   });
 
-  const calcSelectors='[data-key^="sc_d_"][data-key$="_price"],[data-key^="sc_d_"][data-key$="_qty"],[data-key^="sc_prev_"],[data-key="sc_yearMonth"]';
+  paper.querySelectorAll('.sc-month').forEach(el=>{
+    const fn=()=>{
+      if(el.readOnly) return;
+      const catId=Number(el.dataset.scCat),rowId=safetyCostDirectRow(catId);
+      if(rowId===null) return;
+      scSet(`sc_d_${catId}_${rowId}_amount`,scNum(`sc_month_${catId}`));
+      updateSafetyCostCalculations(el);saveDraft();
+    };
+    el.addEventListener('input',fn);
+    el.addEventListener('change',fn);
+  });
+
+  const calcSelectors='[data-key^="sc_d_"][data-key$="_price"],[data-key^="sc_d_"][data-key$="_qty"],[data-key^="sc_d_"][data-key$="_amount"],[data-key^="sc_prev_"],[data-key="sc_yearMonth"]';
   paper.querySelectorAll(calcSelectors).forEach(el=>{
-    const fn=()=>{updateSafetyCostCalculations();saveDraft();};
+    const fn=()=>{updateSafetyCostCalculations(el);saveDraft();};
     el.addEventListener('input',fn);
     el.addEventListener('change',fn);
   });
@@ -1332,7 +1461,7 @@ render=function(){
  if(currentId==='photo-ledger-pro-v1'){
   root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor','document-form-editor');
   root.querySelector('[data-safety-id="pageTitle"]').textContent='사진대지 작성';
-  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=tidy123" style="display:block;width:100%;height:1900px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=safety124" style="display:block;width:100%;height:1900px;border:0"></iframe>';
   ['saveBtn','newBtn','printBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='사진 등록 · 사진대지 편집 · PDF 출력';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;
