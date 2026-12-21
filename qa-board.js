@@ -17,7 +17,8 @@
     if (content != null) node.textContent = content;
     return node;
   };
-  const mutate = async update => {
+  const openIds = new Set();
+  const mutate = async (update, redraw = () => render()) => {
     const before = localStorage.getItem(KEY);
     const data = read();
     update(data);
@@ -33,9 +34,10 @@
         return false;
       }
     }
-    render();
+    redraw();
     return true;
   };
+  const confirmDelete = title => confirm(`'${title}'을(를) 삭제할까요?\n모든 직원 화면에서 사라지며 되돌릴 수 없습니다.`);
   const render = () => {
     const data = read();
     board.replaceChildren();
@@ -59,6 +61,7 @@
       submit.disabled = true;
       const wantsAi=aiCheck.checked;
       const id = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+      openIds.add(id);
       const ok = await mutate(next => next.posts.unshift({id,kind:kind.value,title:title.value.trim(),detail:detail.value.trim(),authorId:user().id||'',author:user().name||'직원',createdAt:new Date().toISOString()}));
       if (ok) {if(wantsAi)await window.MIN_WORKS_QA_AI?.answerPost(id);}
       else submit.disabled=false;
@@ -79,20 +82,29 @@
       planForm.addEventListener('submit',async event=>{event.preventDefault();if(!planForm.reportValidity())return;await mutate(next=>{const value={id:editingId||crypto.randomUUID?.()||String(Date.now()),title:planTitle.value.trim(),status:planStatus.value,detail:planDetail.value.trim(),updatedAt:new Date().toISOString()};const index=next.plans.findIndex(item=>item.id===editingId);if(index>=0)next.plans[index]=value;else next.plans.unshift(value)});});
       section.append(planForm);
       const plans=el('div','qa-plan-list');
-      data.plans.forEach(plan=>{const row=el('article');row.append(el('b','',({planned:'예정',working:'진행 중',done:'완료',none:'계획 없음'})[plan.status]||plan.status),el('span','',`${plan.title}${plan.detail?` · ${plan.detail}`:''}`));const edit=el('button','qa-plan-edit','수정');edit.type='button';edit.addEventListener('click',()=>{editingId=plan.id;planTitle.value=plan.title;planStatus.value=plan.status;planDetail.value=plan.detail||'';add.textContent='변경 저장';planTitle.focus()});row.append(edit);plans.append(row)});
+      data.plans.forEach(plan=>{const row=el('article');row.append(el('b','',({planned:'예정',working:'진행 중',done:'완료',none:'계획 없음'})[plan.status]||plan.status),el('span','',`${plan.title}${plan.detail?` · ${plan.detail}`:''}`));const edit=el('button','qa-plan-edit','수정');edit.type='button';edit.addEventListener('click',()=>{editingId=plan.id;planTitle.value=plan.title;planStatus.value=plan.status;planDetail.value=plan.detail||'';add.textContent='변경 저장';planTitle.focus()});const remove=el('button','qa-plan-edit qa-plan-delete','삭제');remove.type='button';remove.addEventListener('click',async()=>{if(!confirmDelete(plan.title))return;remove.disabled=true;const ok=await mutate(next=>{next.plans=next.plans.filter(item=>item.id!==plan.id)},()=>{row.remove();if(editingId===plan.id){editingId='';add.textContent='계획 저장'}});if(!ok)remove.disabled=false});row.append(remove,edit);plans.append(row)});
       section.append(plans);
       board.append(section);
     }
     const posts=el('section','qa-list');
-    posts.append(el('h3','',`등록된 의견 ${data.posts.length}건`));
-    if (!data.posts.length) posts.append(el('p','', '아직 등록된 의견이 없습니다.'));
+    const count=el('h3');
+    const cards=el('div','qa-cards');
+    const showCount=total=>{
+      count.textContent=`등록된 의견 ${total}건`;
+      if(!total)cards.replaceChildren(el('p','', '아직 등록된 의견이 없습니다.'));
+    };
+    posts.append(count,cards);
+    showCount(data.posts.length);
     data.posts.forEach(post=>{
-      const item=el('article','qa-item');
+      // 목록에서는 제목만 보이는 작은 카드로 두고, 누르면 내용과 답변을 펼칩니다.
+      const item=el('details','qa-item');
       item.dataset.questionId=post.id;
-      const head=el('div','qa-item-head');
-      const heading=el('div');
-      heading.append(el('span','qa-kind',({bug:'버그',request:'개선',question:'질문'})[post.kind]||'의견'),el('b','',post.title));
-      head.append(heading,el('small','',`${post.author||'직원'} · ${String(post.createdAt||'').slice(0,10)}`));
+      item.open=openIds.has(post.id);
+      item.addEventListener('toggle',()=>{if(item.open)openIds.add(post.id);else openIds.delete(post.id)});
+      const head=el('summary','qa-item-head');
+      const tags=el('span','qa-tags');
+      tags.append(el('span',`qa-kind ${post.kind||''}`,({bug:'버그',request:'개선',question:'질문'})[post.kind]||'의견'),el('span','qa-state'));
+      head.append(tags,el('b','',post.title),el('small','',`${post.author||'직원'} · ${String(post.createdAt||'').slice(0,10)}`));
       item.append(head,el('p','',post.detail));
       const aiReply=el('div','qa-ai-reply');item.append(aiReply);
       updateAiReply(aiReply,post);
@@ -101,9 +113,18 @@
         const answer=el('textarea','qa-answer-input');answer.placeholder='개발자 답변을 직접 입력';answer.value=post.developerAnswer?.text||'';
         const save=el('button','qa-answer-save','개발자 답변 저장');save.type='button';
         save.addEventListener('click',async()=>{if(!answer.value.trim())return;await mutate(next=>{const target=next.posts.find(x=>x.id===post.id);if(target)target.developerAnswer={text:answer.value.trim().slice(0,1500),at:new Date().toISOString()}})});
-        item.append(answer,save);
+        const remove=el('button','qa-delete','삭제');remove.type='button';
+        remove.addEventListener('click',async()=>{
+          if(!confirmDelete(post.title))return;
+          remove.disabled=true;
+          // 다른 칸에 쓰던 글이 지워지지 않도록 이 카드만 뺍니다.
+          const ok=await mutate(next=>{next.posts=next.posts.filter(x=>x.id!==post.id)},()=>{item.remove();openIds.delete(post.id);showCount(read().posts.length)});
+          if(!ok)remove.disabled=false;
+        });
+        const actions=el('div','qa-item-actions');actions.append(save,remove);
+        item.append(answer,actions);
       }
-      posts.append(item);
+      cards.append(item);
     });
     board.append(posts);
   };
@@ -111,6 +132,12 @@
     host.replaceChildren();
     const service=window.MIN_WORKS_QA_AI;
     const answer=service?.state.answers[post.id];
+    const badge=host.closest('.qa-item')?.querySelector('.qa-state');
+    if(badge){
+      const status=post.developerAnswer?.text?'done':answer?.text?'ai':'wait';
+      badge.className=`qa-state ${status}`;
+      badge.textContent={done:'개발자 답변',ai:'AI 답변',wait:'답변 대기'}[status];
+    }
     if(answer?.text){const box=el('div','qa-answer');box.append(el('b','','AI 답변입니다 · Gemini · 계획은 변경될 수 있습니다'),el('p','',answer.text));host.append(box);}
     if(service?.state.pending.has(post.id)){host.append(el('p','qa-muted','Gemini가 사용법과 업데이트 계획을 확인하고 있어요…'));return;}
     if(service?.state.errors[post.id])host.append(el('p','qa-muted',service.state.errors[post.id]));
