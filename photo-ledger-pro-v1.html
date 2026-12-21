@@ -615,6 +615,8 @@ body{padding-left:228px;padding-top:76px}
 .toast.error{background:#c53030}
 
 #printRoot{display:none}
+/* 빈 칸 안내 글씨는 편집 화면에서만 보이고 출력물에는 넣지 않는다 */
+#printRoot .empty-slot{font-size:0}
 @page{size:A4 landscape;margin:0}
 @page portraitSheet{size:A4 portrait;margin:0}
 @media print{
