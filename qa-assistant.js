@@ -56,8 +56,9 @@
       <textarea id="qaAssistantQuestion" maxlength="1500" rows="3" placeholder="예: 공사일보 사진이 늦게 보여요. 개선 예정인가요?" aria-describedby="qaAssistantHint"></textarea>
       <div class="qa-assistant-compose-foot"><span id="qaAssistantCount">0 / 1,500</span><button type="button" class="qa-assistant-send" disabled>질문 보내기 ↑</button></div>
     </div>
-    <div class="qa-assistant-foot"><p id="qaAssistantHint">질문과 공개용 업데이트 계획을 Google Gemini로 전송합니다. 무료 서비스의 입력·답변은 Google 제품 개선에 사용될 수 있으니 개인정보·기밀은 입력하지 마세요. AI 답변은 틀릴 수 있으며 개발자 답변을 우선 확인하세요.</p><button type="button" class="qa-assistant-report">작성한 내용으로 의견 접수 ↓</button></div>`;
+    <div class="qa-assistant-foot"><p id="qaAssistantHint">질문과 공개용 업데이트 계획을 Google Gemini로 전송합니다. 무료 서비스의 입력·답변은 Google 제품 개선에 사용될 수 있으니 개인정보·기밀은 입력하지 마세요. AI 답변은 틀릴 수 있으며 개발자 답변을 우선 확인하세요.</p><button type="button" class="qa-assistant-report">작성한 내용으로 의견 등록</button></div>`;
   board.before(section);
+  announce();
   const question = section.querySelector('textarea');
   const send = section.querySelector('.qa-assistant-send');
   const conversation = section.querySelector('.qa-assistant-conversation');
@@ -86,18 +87,8 @@
     finally {busy=false;send.textContent='질문 보내기 ↑';updateStatus();}
   });
   question.addEventListener('input', () => {section.querySelector('#qaAssistantCount').textContent = `${question.value.length.toLocaleString()} / 1,500`;});
-  section.querySelector('.qa-assistant-report').addEventListener('click', () => {
-    const form = board.querySelector(':scope > .qa-form');
-    const title = form?.querySelector('[name="title"]');
-    const detail = form?.querySelector('[name="detail"]');
-    if (!form || !title || !detail) return;
-    if (question.value.trim()) {
-      if (!title.value.trim()) title.value = question.value.trim().split('\n')[0].slice(0,100);
-      if (!detail.value.trim()) detail.value = question.value.trim();
-    }
-    form.scrollIntoView({behavior:'smooth',block:'center'});
-    detail.focus({preventScroll:true});
-  });
+  // 의견 등록 창은 qa-board.js가 엽니다.
+  section.querySelector('.qa-assistant-report').addEventListener('click', () => document.dispatchEvent(new CustomEvent('minworks:qa-report',{detail:question.value})));
   document.addEventListener('minworks:user-ready',refresh);
   window.addEventListener('hashchange',()=>{if(location.hash==='#qa')refresh();});
   if (window.MIN_WORKS_USER) refresh();
