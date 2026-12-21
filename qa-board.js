@@ -1,7 +1,7 @@
 /* Employee Q&A is stored with company state. Gemini answers require the private Worker route.
    Q&A 화면은 의견 카드와 업데이트 계획 카드만 두고, 작성은 창으로 엽니다.
    끝난 항목은 지우지 않고 표시만 바꿔 패치노트 화면에 보여 줍니다.
-   - 의견: patchedAt이 있으면 '버그픽스' / 계획: status가 done이면 '업데이트 완료' */
+   - 의견: patchedAt이 있으면 오른쪽 '버그픽스' / 계획: status가 done이면 왼쪽 '공식 업데이트' */
 (() => {
   const KEY = 'minWorksQaBoardV1';
   const board = document.getElementById('qaBoard');
@@ -211,17 +211,27 @@
   planBoard.append(planBar.bar,planCards);
   board.after(planBoard);
 
-  /* 패치노트 화면의 버그픽스·업데이트 완료 */
-  const doneHost = el('div','qa-done');
-  document.querySelector('#patchView .patch-list')?.before(doneHost);
+  /* 패치노트 화면: 왼쪽은 공식 업데이트(patch-notes-current.js + 완료한 계획), 오른쪽은 버그픽스와 업데이트 예정 */
+  const patchList = document.querySelector('#patchView .patch-list');
+  const doneHost = el('aside','qa-done');
+  doneHost.setAttribute('aria-label','버그픽스와 업데이트 예정');
+  if (patchList) {
+    const layout=el('div','patch-layout'), main=el('section','patch-main panel'), head=el('header');
+    head.append(el('h3','','공식 업데이트'),el('p','','앱에 적용된 내용입니다.'));
+    patchList.before(layout);
+    patchList.classList.remove('panel');
+    main.append(head,patchList);
+    layout.append(main,doneHost);
+  }
   const doneOpen = {};
-  function doneSection(key,title,note,rows) {
+  function doneSection(key,title,note,rows,empty) {
     const section=el('section','qa-done-list panel');
     const head=el('header'), text=el('div');
     text.append(el('h3','',`${title} ${rows.length}건`),el('p','',note));
     head.append(text);
     if(rows.length>SHOWN_DONE)head.append(button('qa-bar-button',doneOpen[key]?'접기 ▴':`더보기 ${rows.length-SHOWN_DONE}건 ▾`,()=>{doneOpen[key]=!doneOpen[key];renderDone(read())}));
     section.append(head);
+    if(!rows.length)section.append(el('p','qa-done-empty',empty));
     (doneOpen[key]?rows:rows.slice(0,SHOWN_DONE)).forEach(row=>{
       const item=el('article'), body=el('div');
       const heading=el('b'); heading.append(el('span',`qa-done-tag ${row.kind}`,row.tag),document.createTextNode(row.title));
@@ -230,7 +240,7 @@
       if(row.by)body.append(el('small','',row.by));
       const time=el('time','',row.date.replaceAll('-','. ')); time.dateTime=row.date;
       item.append(time,body);
-      if(admin()){const undo=button('qa-plan-edit','되돌리기',async()=>{undo.disabled=true;if(!await row.undo())undo.disabled=false});undo.title='Q&A 화면으로 되돌립니다';item.append(undo)}
+      if(row.undo&&admin()){const undo=button('qa-plan-edit','되돌리기',async()=>{undo.disabled=true;if(!await row.undo())undo.disabled=false});undo.title='Q&A 화면으로 되돌립니다';item.append(undo)}
       section.append(item);
     });
     return section;
@@ -240,12 +250,29 @@
     const fixes=data.posts.filter(post=>post.patchedAt).map(post=>({at:post.patchedAt,date:day(post.patchedAt),kind:post.kind||'',tag:KINDS[post.kind]||'의견',title:post.title,
       text:post.developerAnswer?.text||post.detail,by:`의견 ${post.author||'직원'} · ${day(post.createdAt)}`,
       undo:()=>mutate(next=>{const target=next.posts.find(x=>x.id===post.id);if(target)delete target.patchedAt})})).sort(newest);
-    const updates=data.plans.filter(plan=>plan.status==='done').map(plan=>({at:String(plan.updatedAt||''),date:day(plan.updatedAt),kind:'update',tag:'업데이트',title:plan.title,text:plan.detail,
-      undo:()=>setPlanStatus(plan,'working')})).sort(newest);
-    doneHost.replaceChildren();
-    if(fixes.length)doneHost.append(doneSection('fix','버그픽스','버그·개선 Q&A로 접수되어 반영한 내용입니다.',fixes));
-    if(updates.length)doneHost.append(doneSection('update','업데이트 완료','계획했던 업데이트 중 적용이 끝난 내용입니다.',updates));
+    const plans=data.plans.filter(plan=>plan.status==='planned'||plan.status==='working').map(plan=>({date:day(plan.updatedAt),kind:plan.status,tag:PLAN_STATUS[plan.status],title:plan.title,text:plan.detail}));
+    doneHost.replaceChildren(
+      doneSection('fix','버그픽스','버그·개선 Q&A로 접수되어 반영한 내용입니다.',fixes,'아직 접수된 버그픽스가 없습니다.'),
+      doneSection('plan','업데이트 예정','앞으로 바뀔 내용입니다.',plans,'등록된 업데이트 예정이 없습니다.'));
+    renderUpdates(data);
   }
+  // 완료한 계획을 공식 업데이트 목록의 날짜 순서에 맞춰 끼워 넣습니다.
+  function renderUpdates(data) {
+    if (!patchList) return;
+    patchList.querySelectorAll('.patch-plan').forEach(node=>node.remove());
+    data.plans.filter(plan=>plan.status==='done').sort((a,b)=>String(a.updatedAt||'').localeCompare(String(b.updatedAt||''))).forEach(plan=>{
+      const date=day(plan.updatedAt);
+      const item=el('article','patch-item patch-plan'), body=el('div'), time=el('time','',date.replaceAll('-','. '));
+      time.dateTime=date;
+      body.append(el('span','','업데이트'),el('h3','',plan.title));
+      if(plan.detail)body.append(el('p','',plan.detail));
+      if(admin()){const undo=button('qa-plan-edit','되돌리기',async()=>{undo.disabled=true;if(!await setPlanStatus(plan,'working'))undo.disabled=false});undo.title='업데이트 계획으로 되돌립니다';body.append(undo)}
+      item.append(time,body);
+      const next=[...patchList.querySelectorAll('.patch-item')].find(node=>(node.querySelector('time')?.dateTime||'')<=date);
+      patchList.insertBefore(item,next||null);
+    });
+  }
+  document.addEventListener('minworks:patch-rendered',()=>renderUpdates(read()));
 
   function render() {
     const data = read();
