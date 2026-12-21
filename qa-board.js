@@ -1,15 +1,18 @@
 /* Employee Q&A is stored with company state. Gemini answers require the private Worker route.
-   첫 화면에는 의견 카드만 두고, 의견 등록·Gemini 질문·업데이트 계획은 버튼을 누르면 창으로 엽니다. */
+   Q&A 화면은 의견 카드와 업데이트 계획 카드만 두고, 작성은 창으로 엽니다.
+   끝난 항목은 지우지 않고 표시만 바꿔 패치노트 화면에 보여 줍니다.
+   - 의견: patchedAt이 있으면 '버그픽스' / 계획: status가 done이면 '업데이트 완료' */
 (() => {
   const KEY = 'minWorksQaBoardV1';
   const board = document.getElementById('qaBoard');
   if (!board) return;
   const KINDS = {bug:'버그',request:'개선',question:'질문'};
   const PLAN_STATUS = {planned:'예정',working:'진행 중',done:'완료',none:'계획 없음'};
+  const SHOWN = 4, SHOWN_DONE = 5;
   const admin = () => window.MIN_WORKS_USER?.role === 'admin';
   const user = () => window.MIN_WORKS_USER || {};
   const newId = () => crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
-  const day = value => String(value||'').slice(0,10);
+  const day = value => { const date = new Date(value||''); return isNaN(date) ? '' : date.toLocaleDateString('sv-SE'); };
   const read = () => {
     try {
       const data = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -120,18 +123,17 @@
     geminiButton.hidden = false;
   }
 
-  /* 업데이트 계획 창(관리자) */
+  /* 업데이트 계획 작성 창(관리자) */
   const planForm = el('form','qa-form');
   const planTitle=el('input'); planTitle.id='qaPlanTitle'; planTitle.required=true; planTitle.maxLength=100; planTitle.placeholder='예: 사진 갱신 속도 개선';
   const planStatus=el('select'); planStatus.id='qaPlanStatus';
-  [['planned','예정'],['working','진행 중'],['done','완료'],['none','현재 계획 없음']].forEach(([value,label])=>planStatus.add(new Option(label,value)));
+  [['planned','예정'],['working','진행 중'],['done','완료 (패치노트로 이동)'],['none','현재 계획 없음']].forEach(([value,label])=>planStatus.add(new Option(label,value)));
   const planDetail=el('textarea'); planDetail.id='qaPlanDetail'; planDetail.maxLength=500; planDetail.placeholder='직원에게 보여줄 설명';
-  const planSubmit=el('button','', '계획 저장'); planSubmit.type='submit';
-  const planList=el('div','qa-plan-list');
+  const planSubmit=el('button','', '계획 등록'); planSubmit.type='submit';
   let editingId = '';
-  const resetPlan = () => { editingId=''; planForm.reset(); planSubmit.textContent='계획 저장'; };
+  const resetPlan = () => { editingId=''; planForm.reset(); planSubmit.textContent='계획 등록'; };
   planForm.append(labelFor('항목',planTitle),planTitle,labelFor('상태',planStatus),planStatus,labelFor('설명',planDetail),planDetail,planSubmit);
-  const planDialog = makeDialog('다음 업데이트·수정 계획', el('p','qa-dialog-note','Gemini 답변의 참고 자료입니다. 직원에게 공개할 내용만 적고, 개인정보나 계약 내용은 적지 마세요.'), planList, planForm);
+  const planDialog = makeDialog('업데이트 계획', el('p','qa-dialog-note','모든 직원에게 카드로 보이고 Gemini 답변의 참고 자료로도 쓰입니다. 개인정보나 계약 내용은 적지 마세요.'), planForm);
   planForm.addEventListener('submit', async event => {
     event.preventDefault();
     if (planSubmit.disabled || !planForm.reportValidity()) return;
@@ -139,16 +141,23 @@
     const value={id:editingId||newId(),title:planTitle.value.trim(),status:planStatus.value,detail:planDetail.value.trim(),updatedAt:new Date().toISOString()};
     const ok = await mutate(next=>{const index=next.plans.findIndex(item=>item.id===value.id);if(index>=0)next.plans[index]=value;else next.plans.unshift(value)});
     planSubmit.disabled = false;
-    if (ok) resetPlan();
+    if (!ok) return;
+    resetPlan();
+    planDialog.close();
+    if (value.status==='done') say(`'${value.title}'을(를) 패치노트에 올렸습니다.`);
   });
-  function renderPlans(plans) {
-    planList.replaceChildren();
-    if (!plans.length) planList.append(el('p','qa-muted','등록된 계획이 없습니다.'));
-    plans.forEach(plan => {
-      const row=el('article');
-      const text=el('div');
-      text.append(el('b','',PLAN_STATUS[plan.status]||plan.status),el('span','',`${plan.title}${plan.detail?` · ${plan.detail}`:''}`));
-      const edit=button('qa-plan-edit','수정',()=>{editingId=plan.id;planTitle.value=plan.title;planStatus.value=plan.status;planDetail.value=plan.detail||'';planSubmit.textContent='변경 저장';planTitle.focus()});
+  const setPlanStatus = (plan,status) => mutate(next=>{const target=next.plans.find(item=>item.id===plan.id);if(target){target.status=status;target.updatedAt=new Date().toISOString()}});
+  function makePlanCard(plan) {
+    const card=el('article','qa-plan-card');
+    card.dataset.state=plan.status;
+    const tags=el('span','qa-tags');
+    tags.append(el('span','qa-kind','업데이트'),el('span',`qa-state ${plan.status}`,PLAN_STATUS[plan.status]||plan.status));
+    card.append(tags,el('b','',plan.title));
+    if(plan.detail)card.append(el('p','',plan.detail));
+    card.append(el('small','',day(plan.updatedAt)));
+    if(admin()){
+      const done=button('qa-plan-done','완료 → 패치노트',async()=>{done.disabled=true;if(await setPlanStatus(plan,'done'))say(`'${plan.title}'을(를) 패치노트에 올렸습니다.`);else done.disabled=false});
+      const edit=button('qa-plan-edit','수정',()=>{editingId=plan.id;planTitle.value=plan.title;planStatus.value=plan.status;planDetail.value=plan.detail||'';planSubmit.textContent='변경 저장';planDialog.showModal()});
       const remove=button('qa-plan-edit qa-plan-delete','삭제',async()=>{
         if(!confirmDelete(plan.title))return;
         remove.disabled=true;
@@ -156,23 +165,87 @@
         if(!ok)remove.disabled=false;
         else if(editingId===plan.id)resetPlan();
       });
-      row.append(text,edit,remove);
-      planList.append(row);
-    });
+      const row=el('div','qa-plan-actions');row.append(done,edit,remove);
+      card.append(row);
+    }
+    return card;
   }
 
-  /* 첫 화면: 버튼 줄과 의견 카드 */
-  const count = el('h3');
-  const progress = el('span','qa-progress');
-  const planButton = button('qa-bar-button','업데이트 계획',()=>planDialog.showModal());
-  const bar = el('div','qa-bar');
-  const barTitle = el('div'); barTitle.append(count,progress);
-  const actions = el('div','qa-bar-actions');
-  actions.append(button('qa-bar-button primary','+ 의견 등록',()=>postDialog.showModal()));
-  actions.append(geminiButton,planButton);
-  bar.append(barTitle,actions);
+  /* 완료 목록 안내 */
+  const notice = el('div','qa-notice');
+  const noticeText = el('p');
+  noticeText.setAttribute('role','status');
+  const NOTICE = '버그 및 업데이트가 완료된 목록은 패치노트에서 확인하세요.';
+  noticeText.textContent = NOTICE;
+  let noticeTimer;
+  const say = text => { noticeText.textContent = text; clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { noticeText.textContent = NOTICE; }, 6000); };
+  notice.append(noticeText, button('qa-notice-link','패치노트 확인 →',() => window.showView?.('patch')));
+  board.before(notice);
+
+  /* 의견 카드: 4개까지 보이고 나머지는 더보기 */
+  const makeBar = (...buttons) => {
+    const bar=el('div','qa-bar'), text=el('div'), heading=el('h3'), sub=el('span','qa-progress'), actions=el('div','qa-bar-actions');
+    text.append(heading,sub); actions.append(...buttons); bar.append(text,actions);
+    return {bar,heading,sub};
+  };
+  let showAll = false;
+  const moreButton = button('qa-bar-button qa-more','',()=>{showAll=!showAll;limitCards()});
+  const postBar = makeBar(button('qa-bar-button primary','+ 의견 등록',()=>postDialog.showModal()),geminiButton,moreButton);
+  const count = postBar.heading, progress = postBar.sub;
   const cards = el('div','qa-cards');
-  board.replaceChildren(bar,cards);
+  board.replaceChildren(postBar.bar,cards);
+  function limitCards() {
+    const items=[...cards.querySelectorAll('.qa-item')], hidden=items.length-SHOWN;
+    items.forEach((item,index)=>{item.hidden=!showAll&&index>=SHOWN});
+    moreButton.hidden=hidden<=0;
+    moreButton.textContent=showAll?'접기 ▴':`더보기 ${hidden}건 ▾`;
+    moreButton.setAttribute('aria-expanded',String(showAll));
+  }
+
+  /* 업데이트 계획 카드 */
+  const planButton = button('qa-bar-button primary','+ 계획 등록',()=>{if(editingId)resetPlan();planDialog.showModal()});
+  const planBar = makeBar(planButton);
+  planBar.sub.textContent='앞으로 바뀔 내용입니다. 완료되면 패치노트로 옮겨집니다.';
+  const planCards = el('div','qa-cards');
+  const planBoard = el('section','qa-board panel');
+  planBoard.append(planBar.bar,planCards);
+  board.after(planBoard);
+
+  /* 패치노트 화면의 버그픽스·업데이트 완료 */
+  const doneHost = el('div','qa-done');
+  document.querySelector('#patchView .patch-list')?.before(doneHost);
+  const doneOpen = {};
+  function doneSection(key,title,note,rows) {
+    const section=el('section','qa-done-list panel');
+    const head=el('header'), text=el('div');
+    text.append(el('h3','',`${title} ${rows.length}건`),el('p','',note));
+    head.append(text);
+    if(rows.length>SHOWN_DONE)head.append(button('qa-bar-button',doneOpen[key]?'접기 ▴':`더보기 ${rows.length-SHOWN_DONE}건 ▾`,()=>{doneOpen[key]=!doneOpen[key];renderDone(read())}));
+    section.append(head);
+    (doneOpen[key]?rows:rows.slice(0,SHOWN_DONE)).forEach(row=>{
+      const item=el('article'), body=el('div');
+      const heading=el('b'); heading.append(el('span',`qa-done-tag ${row.kind}`,row.tag),document.createTextNode(row.title));
+      body.append(heading);
+      if(row.text)body.append(el('p','',row.text));
+      if(row.by)body.append(el('small','',row.by));
+      const time=el('time','',row.date.replaceAll('-','. ')); time.dateTime=row.date;
+      item.append(time,body);
+      if(admin()){const undo=button('qa-plan-edit','되돌리기',async()=>{undo.disabled=true;if(!await row.undo())undo.disabled=false});undo.title='Q&A 화면으로 되돌립니다';item.append(undo)}
+      section.append(item);
+    });
+    return section;
+  }
+  function renderDone(data) {
+    const newest=(a,b)=>b.at.localeCompare(a.at);
+    const fixes=data.posts.filter(post=>post.patchedAt).map(post=>({at:post.patchedAt,date:day(post.patchedAt),kind:post.kind||'',tag:KINDS[post.kind]||'의견',title:post.title,
+      text:post.developerAnswer?.text||post.detail,by:`의견 ${post.author||'직원'} · ${day(post.createdAt)}`,
+      undo:()=>mutate(next=>{const target=next.posts.find(x=>x.id===post.id);if(target)delete target.patchedAt})})).sort(newest);
+    const updates=data.plans.filter(plan=>plan.status==='done').map(plan=>({at:String(plan.updatedAt||''),date:day(plan.updatedAt),kind:'update',tag:'업데이트',title:plan.title,text:plan.detail,
+      undo:()=>setPlanStatus(plan,'working')})).sort(newest);
+    doneHost.replaceChildren();
+    if(fixes.length)doneHost.append(doneSection('fix','버그픽스','버그·개선 Q&A로 접수되어 반영한 내용입니다.',fixes));
+    if(updates.length)doneHost.append(doneSection('update','업데이트 완료','계획했던 업데이트 중 적용이 끝난 내용입니다.',updates));
+  }
 
   function render() {
     const data = read();
@@ -180,15 +253,18 @@
     cards.querySelectorAll('.qa-item').forEach(item => openIds[item.open?'add':'delete'](item.dataset.questionId));
     const drafts = new Map();
     cards.querySelectorAll('.qa-answer-input').forEach(input => { if (input.value !== input.defaultValue) drafts.set(input.closest('.qa-item').dataset.questionId, input.value); });
-    count.textContent=`등록된 의견 ${data.posts.length}건`;
-    planButton.hidden=!admin();
-    planButton.textContent=`업데이트 계획 ${data.plans.length}`;
-    if (!admin() && planDialog.open) planDialog.close();
-    renderPlans(data.plans);
+    const posts=data.posts.filter(post=>!post.patchedAt), plans=data.plans.filter(plan=>plan.status!=='done');
+    count.textContent=`등록된 의견 ${posts.length}건`;
     cards.replaceChildren();
-    if (!data.posts.length) cards.append(el('p','', '아직 등록된 의견이 없습니다.'));
-    data.posts.forEach(post => cards.append(makeCard(post, drafts.get(post.id))));
-    showProgress(data.posts);
+    if (!posts.length) cards.append(el('p','', '아직 등록된 의견이 없습니다.'));
+    posts.forEach(post => cards.append(makeCard(post, drafts.get(post.id))));
+    showProgress(posts);
+    limitCards();
+    planButton.hidden=!admin();
+    if (!admin() && planDialog.open) planDialog.close();
+    planBar.heading.textContent=`업데이트 계획 ${plans.length}건`;
+    planCards.replaceChildren(...(plans.length?plans.map(makePlanCard):[el('p','','등록된 업데이트 계획이 없습니다.')]));
+    renderDone(data);
   }
   function makeCard(post, draft) {
     // 접힌 카드에는 요약을, 누르면 전체 내용과 답변을 보여 줍니다.
@@ -218,7 +294,15 @@
         const ok=await mutate(next=>{next.posts=next.posts.filter(x=>x.id!==post.id)});
         if(ok)openIds.delete(post.id);else remove.disabled=false;
       });
-      const row=el('div','qa-item-actions');row.append(save,remove);
+      const patch=button('qa-patch','패치노트 접수',async()=>{
+        patch.disabled=true;
+        const text=answer.value.trim().slice(0,1500);
+        // 저장하지 않은 답변이 있으면 함께 저장한 뒤 옮깁니다.
+        const ok=await mutate(next=>{const target=next.posts.find(x=>x.id===post.id);if(!target)return;const now=new Date().toISOString();if(text&&text!==target.developerAnswer?.text)target.developerAnswer={text,at:now};target.patchedAt=now});
+        if(ok){openIds.delete(post.id);say(`'${post.title}'을(를) 패치노트 버그픽스에 올렸습니다.`)}
+        else patch.disabled=false;
+      });
+      const row=el('div','qa-item-actions');row.append(save,patch,remove);
       item.append(answer,row);
     }
     updateReply(item,post);

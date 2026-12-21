@@ -30,13 +30,39 @@
 .qa-dialog-close{width:42px;height:42px;margin:-6px -8px -6px 0;border:0;border-radius:10px;background:transparent;color:#4b554a;font-size:25px;line-height:1;cursor:pointer}
 .qa-dialog-note{margin:0 0 14px;color:#657063;font-size:12px;line-height:1.6}
 .qa-dialog .qa-form{padding:0;border:0;background:transparent}
-.qa-dialog .qa-plan-list+.qa-form{margin-top:16px;padding-top:16px;border-top:1px solid #e2e9dc;border-radius:0}
-.qa-dialog #qaAssistant{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.qa-dialog .qa-dialog #qaAssistant{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 .qa-dialog .qa-assistant-brand{display:none}
 .qa-dialog .qa-assistant-description{margin:8px 0 14px}
 .qa-dialog button:focus-visible,.qa-bar-button:focus-visible{outline:2px solid #7fbc03;outline-offset:2px}
-.qa-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px;align-items:stretch}
+.qa-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(250px,23%),1fr));gap:9px;align-items:stretch}
 .qa-item{min-width:0;border:1px solid #e1e8dc;border-left:4px solid #d5dbd0;border-radius:11px;background:#fff}
+[hidden].qa-item{display:none}
+.qa-notice{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-top:18px;padding:10px 12px 10px 18px;border:1px solid #d6e6c0;border-radius:13px;background:#f3f9e9}
+.qa-notice p{flex:1 1 240px;margin:0;color:#365721;font-size:13px;font-weight:700;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.qa-notice-link{min-height:38px;border:0;border-radius:9px;background:#4a6e17;color:#fff;padding:7px 14px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap}
+.qa-notice-link:focus-visible{outline:2px solid #7fbc03;outline-offset:2px}
+.qa-plan-card{display:flex;flex-direction:column;gap:6px;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid #e1e8dc;border-left:4px solid #d5dbd0;border-radius:11px;background:#fff}
+.qa-plan-card[data-state=working]{border-left-color:#e0a13a}
+.qa-plan-card[data-state=planned]{border-left-color:#8dbb46}
+.qa-plan-card>b{font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.qa-plan-card p{white-space:pre-wrap;overflow-wrap:anywhere}
+.qa-plan-card small{margin-top:auto;font-size:11px;color:#6d776a}
+.qa-plan-actions{display:flex;align-items:center;gap:2px;padding-top:7px;border-top:1px solid #edf0ea}
+.qa-plan-done{min-height:34px;margin-right:auto;border:1px solid #cfe0b8;border-radius:8px;background:#f3f9e9;color:#3f6112;padding:4px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.qa-state.planned{background:#eaf5d8;color:#4a6e17}
+.qa-state.working{background:#fdf0d8;color:#8a5a08}
+.qa-done{display:grid;gap:14px}
+.qa-done:not(:empty){margin:18px 0 14px}
+.qa-done-list{padding:18px 24px 8px}
+.qa-done-list header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:10px}
+.qa-done-list h3{margin:0 0 3px;font-size:17px}
+.qa-done-list p{margin:0;color:#657063;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.qa-done-list article{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:12px 0;border-top:1px solid #edf0ea}
+.qa-done-list time{padding-top:3px;font-size:12px;font-weight:700;color:#657063}
+.qa-done-list article b{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.qa-done-list small{font-size:11px;color:#6d776a}
+.qa-done-tag{display:inline-block;margin-right:7px;padding:2px 8px;border-radius:99px;background:#eaf5d8;color:#4a6e17;font-size:11px;font-weight:800}
+.qa-done-tag.bug{background:#fbe7e1;color:#a53d25}
 .qa-item[data-state=done]{border-left-color:#3f7fb8}
 .qa-item[data-state=ai]{border-left-color:#8dbb46}
 .qa-item[open]{grid-column:1/-1;padding-bottom:14px}
@@ -62,21 +88,19 @@
 .qa-state.done{background:#e3eef8;color:#245a8a}
 .qa-state.ai{background:#eaf5d8;color:#4a6e17}
 .qa-item .qa-answer-input{width:calc(100% - 28px);margin-top:12px}
-.qa-item-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.qa-item-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.qa-item-actions .qa-delete{margin-left:auto}
+.qa-patch{border:1px solid #cfe0b8;border-radius:9px;background:#f3f9e9;color:#3f6112;padding:9px 16px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .qa-delete{border:1px solid #e6c9c1;border-radius:9px;background:#fff;color:#b4472f;padding:9px 16px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .qa-delete:disabled{opacity:.5;cursor:default}
 .qa-answer{margin-top:12px;padding:12px;border-radius:9px;background:#f3f7ed}
 .qa-answer.developer{background:#eef3f8}
 .qa-answer b{display:block;margin-bottom:3px;font-size:11px}
 .qa-answer p{color:#303a2d}
-.qa-plan-list{display:grid;gap:7px}
-.qa-plan-list article{display:flex;align-items:center;gap:4px;padding:10px 12px;border:1px solid #e1e8dc;border-radius:9px;font-size:12px}
-.qa-plan-list article b{margin-right:8px;color:#557d2c}
-.qa-plan-list article div{flex:1;min-width:0;overflow-wrap:anywhere}
 .qa-plan-edit{flex:none;min-height:34px;border:0;padding:3px 8px;background:transparent;color:#486d2c;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
 .qa-plan-delete{color:#b4472f}
 .ui-v54 #patchView .patch-item{padding-left:4px;border-left:0}
 .ui-v54 #patchView .patch-item div>span{color:#578500;background:#e9f8c9}
 .qa-muted{font-size:11px;color:#7f897a}
-@media(max-width:650px){.patch-title{align-items:flex-start}.qa-tab-button{padding:9px 10px;font-size:11px}.ui-v54 .daily-filter select{width:min(60vw,280px)}.qa-board{padding:14px}.qa-cards{gap:7px}.qa-bar-actions{width:100%}.qa-bar-button{flex:1 1 auto;padding:8px 10px}.qa-dialog{padding:16px}.qa-form input,.qa-form textarea,.qa-form select,.qa-answer-input{font-size:16px}}
+@media(max-width:650px){.patch-title{align-items:flex-start}.qa-tab-button{padding:9px 10px;font-size:11px}.ui-v54 .daily-filter select{width:min(60vw,280px)}.qa-board{padding:14px}.qa-cards{gap:7px}.qa-bar-actions{width:100%}.qa-bar-actions:not(:has(>:not([hidden]))){display:none}.qa-done-list{padding:15px 16px 6px}.qa-done-list article{grid-template-columns:minmax(0,1fr) auto}.qa-done-list time{grid-column:1/-1;padding:0}.qa-bar-button{flex:1 1 auto;padding:8px 10px}.qa-dialog{padding:16px}.qa-form input,.qa-form textarea,.qa-form select,.qa-answer-input{font-size:16px}}
 html body.ui-v54.auto-mobile .top-actions .view-mode-toggle{display:none!important}
