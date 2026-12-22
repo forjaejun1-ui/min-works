@@ -5,7 +5,7 @@ importScripts('/min-works/push-sw.js?v=save103');
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v135-scroll';
+const CACHE = 'min-works-v136-opening';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -26,10 +26,10 @@ const CORE = [
   './',
   './device-session.js?v=63',
   './mobile-update.css?v=v134',
-  './index.html?v=v135',
+  './index.html?v=v136',
   './app-latest.css?v=v134',
   './ui-foundation.css?v=v134',
-  './ui-modern.css?v=v134',
+  './ui-modern.css?v=v136',
   './ui-linear.css?v=v134',
   './report-draft-store.js?v=resume116',
   './report-update.js?v=v134',
@@ -47,13 +47,13 @@ const CORE = [
   './schedule-share.js?v=v134',
   './app-latest.js?v=v134',
   './issue-owner-sync.js?v=issues22',
-  './patch-notes-current.js?v=v135',
+  './patch-notes-current.js?v=v136',
   './my-signature.js?v=sign122',
   './qa-board.js?v=patch130',
   './qa-board.css?v=v134',
-  './ui-experience.js?v=v134',
+  './ui-experience.js?v=v136',
   './manifest.webmanifest?v=design68',
-  './reader-admin.js?v=v134',
+  './reader-admin.js?v=v136',
   './safety-engine.js?v=v134',
   './safety-enhancements.js?v=safety124',
   './safety-forms.css?v=v134',
@@ -92,8 +92,8 @@ const OPTIONAL = [
   './reader.css?v=v134',
   './reader.webmanifest?v=design81',
   './plus-auth.js?v=mobile115',
-  './plus-auth.css?v=v134',
-  './plus-opening.js?v=v134',
+  './plus-auth.css?v=v136',
+  './plus-opening.js?v=v136',
   './plus-icon-design.svg',
   './document-forms.html?v=v134',
   './document-forms.js?v=v134',
@@ -147,7 +147,7 @@ async function networkFirst(request, isPage) {
   const cached = await caches.match(request, {ignoreSearch:isPage});
   if (cached) return cached;
   if (isPage) {
-    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v135');
+    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v136');
     if (page) return page;
   }
   return network; // 저장본도 없으면 늦더라도 인터넷 응답을 기다립니다.

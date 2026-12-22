@@ -23,14 +23,27 @@
     splash.classList.add('leaving');
     window.setTimeout(() => splash.remove(), 480);
   };
-  if (!openingEnabled || document.documentElement.dataset.skipOpening === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!openingEnabled || document.documentElement.dataset.skipOpening === 'true') {
     splash?.remove();
   } else {
     // 오프닝은 페이지가 열린 순간 시작하므로, 회사 자료를 기다린 시간도 포함해서 잽니다.
-    const afterLoad = () => window.setTimeout(finishSplash, Math.max(0, 2300 - performance.now()));
-    if (document.readyState === 'complete') afterLoad();
-    else window.addEventListener('load', afterLoad, { once: true });
-    window.setTimeout(finishSplash, 4800);
+    const playSplash = from => {
+      const afterLoad = () => window.setTimeout(finishSplash, Math.max(0, 2300 - (performance.now() - from)));
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, { once: true });
+      window.setTimeout(finishSplash, 4800);
+    };
+    // 앱이 화면 뒤에서 먼저 열렸으면, 사용자가 화면을 볼 때 처음부터 시작합니다.
+    if (document.hidden) {
+      splash?.classList.add('wait');
+      const show = () => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', show);
+        splash?.classList.remove('wait');
+        playSplash(performance.now());
+      };
+      document.addEventListener('visibilitychange', show);
+    } else playSplash(0);
   }
 
   const syncCurrentView = () => {
