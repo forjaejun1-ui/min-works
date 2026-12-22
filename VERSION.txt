@@ -1,3 +1,8 @@
+MIN WORKS v140 - 오프닝 두 번 뜨는 문제 수정 (2026-12-22)
+- 로그인 확인 화면(auth-gate)과 오프닝(mw-splash)의 z-index가 같아 오프닝이 가려졌다 다시 보이던 문제 수정
+- 로그인 확인 화면은 2.5초 넘게 늦을 때만 카드가 보임(본판·플러스). 로그인 확인 절차 자체는 그대로
+- 버전: 바뀐 파일 ?v=v140, sw.js CACHE min-works-v140-opening, 플러스 CACHE min-works-plus-standalone-v140
+
 MIN WORKS v139 - 링크 미리보기 그림 새 로고 (2026-12-22)
 - share-min-works-building.png(본판·직원 접속 안내), share-min-works-plus-building.png(플러스). 파일 이름을 바꿔 새 그림을 다시 읽게 함
 - 버전: 바뀐 파일 ?v=v139, sw.js CACHE min-works-v139-share, 플러스 CACHE min-works-plus-standalone-v139

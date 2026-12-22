@@ -110,3 +110,6 @@ html body .reader-header-actions :is(#plusAccount,#plusInstall){font-size:13.5px
 @media(max-width:379px){html body .plus-heading{gap:6px}html body .plus-heading h1{font-size:14.5px}.plus-logo{width:36px;height:36px}html body .reader-action-buttons{gap:3px}html body .reader-header-actions :is(#plusAccount,#plusInstall){width:39px;min-width:39px;padding:0;font-size:13px}html body .reader-header-actions :is(.mw-push-button,#refresh){width:34px;min-width:34px;flex-basis:34px}html body .plus-opening-control{margin-right:0}}
 @media(max-width:345px){html body .plus-heading{gap:4px}html body .plus-heading h1{font-size:12.5px}.plus-logo{width:28px;height:28px}html body .reader-header-actions :is(#plusAccount,#plusInstall){width:35px;min-width:35px}html body .reader-header-actions :is(.mw-push-button,#refresh){width:31px;min-width:31px;flex-basis:31px}html body nav button{padding:0 9px;font-size:14px}}
 @media(max-height:730px){html body .report h2{font-size:20px}html body .process-row{min-height:32px}html body .reader-header-actions button,html body #refresh{height:36px!important;min-height:36px!important}}
+/* 로그인 확인 중 빈 카드는 2.5초 넘게 늦을 때만 보입니다. */
+.plus-gate:has(#plusAuthContent:empty) .plus-auth-card{animation:plus-late .3s 2.5s both}
+@keyframes plus-late{from{opacity:0;visibility:hidden}}
