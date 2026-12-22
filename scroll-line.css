@@ -1,0 +1,25 @@
+/* 스크롤 막대: 가는 선 + 짧은 둥근 손잡이. 원래 막대 자리는 투명하게 두고 scroll-line.js가 그 위에 그립니다.
+   손가락으로 쓰는 기기는 기기 기본 모양을 그대로 씁니다. */
+@media (hover:hover) and (pointer:fine){
+  @supports selector(::-webkit-scrollbar){
+    *{scrollbar-width:auto!important;scrollbar-color:auto!important}
+    ::-webkit-scrollbar{width:14px;height:14px;background:transparent}
+    ::-webkit-scrollbar-button{display:none}
+    ::-webkit-scrollbar-corner{background:transparent}
+    ::-webkit-scrollbar-track{background:linear-gradient(#3c3f43,#3c3f43) center/1.5px 100% no-repeat}
+    ::-webkit-scrollbar-track:horizontal{background-size:100% 1.5px}
+    ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:7px;background:#3c3f43 content-box;background-clip:padding-box}
+    html[data-scroll-line]::-webkit-scrollbar,html[data-scroll-line]>body::-webkit-scrollbar{display:none}
+    [data-scroll-line]::-webkit-scrollbar-track,[data-scroll-line]::-webkit-scrollbar-thumb{background:none}
+  }
+  @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#3c3f43 transparent}}
+}
+.scroll-line{position:absolute;z-index:12;box-sizing:border-box;margin:0;padding:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.scroll-line.on-page{position:fixed}
+.scroll-line::before{content:"";position:absolute;background:#3c3f43}
+.scroll-line i{position:absolute;display:block;margin:0;border-radius:4px;background:#3c3f43;cursor:grab}
+.scroll-line.y{width:14px}.scroll-line.y::before{top:0;bottom:0;left:6.25px;width:1.5px}.scroll-line.y i{top:0;left:3px;width:8px;height:28px}
+.scroll-line.x{height:14px}.scroll-line.x::before{left:0;right:0;top:6.25px;height:1.5px}.scroll-line.x i{top:3px;left:0;width:28px;height:8px}
+.scroll-line:hover i,.scroll-line.drag i{background:#0b0c0d}.scroll-line.drag,.scroll-line.drag i{cursor:grabbing}
+.scroll-line[hidden]{display:none!important}
+@media print{.scroll-line{display:none!important}}

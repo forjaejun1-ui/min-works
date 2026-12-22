@@ -123,3 +123,6 @@ html body.ui-v54 main #dailyListScreen button{border-radius:0!important}
 
 /* 예전 남색 글자·버튼 → 검정 */
 :root{--mw-ink:#16181a;--mw-ink-soft:#4b4f54;--mw-muted:#686d73}
+
+/* 창 높이가 낮을 때 팝업 아래쪽 버튼까지 스크롤해서 볼 수 있게 */
+@media(min-width:701px){body.ui-v54 .modal>.modal-card,body.ui-v54 .issue-form-modal>section{max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}}

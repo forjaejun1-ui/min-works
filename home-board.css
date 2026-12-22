@@ -112,7 +112,8 @@ html body.ui-v54 #sideNav .nav-submenu button{border-radius:0!important;border-c
 html body.ui-v54 #sideNav .nav-submenu button :is(span,b,i,em){color:inherit!important}
 html body.ui-v54 #sideNav .nav-submenu button:hover{background:#f1f2f4!important;color:var(--plan-ink)!important}
 html body.ui-v54:has(#documentsView.active) #sideNav .nav-submenu button:is(.selected,.active){background:#e2e5e7!important;color:var(--plan-ink)!important}
-html body.ui-v54 .sidebar :is(nav,#sideNav){scrollbar-color:#a2a6aa transparent!important;scrollbar-width:thin!important}
+/* 왼쪽 메뉴 스크롤은 메뉴 오른쪽 여백에 그립니다(scroll-line.js) */
+html body.ui-v54 .sidebar #sideNav{scrollbar-width:none!important}html body.ui-v54 .sidebar #sideNav::-webkit-scrollbar{display:none}
 html body.ui-v54 .sidebar .storage-mini{border:0!important;border-top:2px solid var(--plan-ink)!important;border-radius:0!important;background:#f9fafb!important;box-shadow:none!important}
 html body.ui-v54 .sidebar .storage-mini :is(span,small){color:var(--plan-sub)!important}
 html body.ui-v54 .sidebar .storage-mini b{font:16px "MW Plan Num","MW Plan"!important;color:var(--plan-ink)!important}
