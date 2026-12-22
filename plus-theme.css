@@ -1,0 +1,112 @@
+/* 민웍스 플러스: 본판과 같은 흑백 스타일(가는 제목 글꼴, 네모 칸, 위쪽 검은 선, 강조는 로고 초록만). 맨 마지막에 불러옵니다. */
+@font-face{font-family:"MW Plan";src:url(assets/fonts/Chulseokbu-L.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--plan-ink:#16181a;--plan-sub:#5f6469;--plan-line:#d8dbde;--plan-green:#047835;--mw-brand:#047835;--mw-brand-ink:#047835;color:var(--plan-ink);background:#f9fafb}
+html body{background:#f9fafb;color:var(--plan-ink)}
+html body :is(button,select,input,label,b,strong,th){font-weight:500}
+html body :is(main,dialog,.plus-gate) :is(button,select,input):not([type=checkbox]){border-radius:0!important;box-shadow:none!important}
+html body :is(main,dialog,.plus-gate) :is(h2,h3){font-family:"MW Plan",Pretendard,sans-serif;font-weight:400;letter-spacing:-.04em;color:inherit}
+/* 머리: 본판 왼쪽 위와 같은 로고 */
+html body .plus-header{gap:8px;padding:0 0 6px}
+html body .plus-heading{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:0}
+html body .plus-eyebrow{display:none}
+.plus-logo{flex:none;display:block;width:44px;height:44px;overflow:visible}
+.plus-logo polygon{stroke:#16181a;stroke-width:1.2;stroke-linejoin:round}
+html body .plus-heading h1{display:block;font-family:"MW Plan Num",Arial,sans-serif;font-size:17px;font-weight:400;line-height:1.16;letter-spacing:.01em;color:var(--plan-ink)}
+.plus-heading h1 i{font-style:normal;color:var(--plan-green)}
+html body .plus-mark{font-size:inherit;line-height:inherit;font-weight:400;color:var(--plan-green)}
+html body .reader-header-actions button,html body #refresh{height:38px!important;min-height:38px!important;border:1px solid var(--plan-line);background:#fff;color:var(--plan-ink);font-size:13.5px;font-weight:500}
+html body .reader-header-actions .mw-push-button{width:38px;min-width:38px;flex-basis:38px}
+html body .reader-header-actions #refresh{width:38px;min-width:38px;font-size:21px}
+html body .reader-header-actions #sync{font-size:13px;font-weight:400;color:var(--plan-sub)}
+.plus-opening-control{color:var(--plan-sub);font-size:13px;font-weight:400}
+.plus-opening-control i{background:#c3c7ca}.plus-opening-control input:checked+i{background:var(--plan-ink)}
+/* 날짜 고르기 */
+html body nav{gap:6px}
+html body nav button{border:1px solid var(--plan-line);background:#fff;color:var(--plan-ink);font-size:15px;font-weight:500}
+html body nav button.selected{background:var(--plan-ink);border-color:var(--plan-ink);color:#fff}
+html body .unread-badge{background:var(--plan-green);color:#fff;font-size:13px;font-weight:500}
+html body nav button.selected .unread-badge{background:#fff;color:var(--plan-ink)}
+html body #notice{font-size:14px;color:#b3372b}
+html body .reader-selection{font-size:14px;font-weight:400;color:var(--plan-sub)}
+html body .reader-missing{border:1px solid var(--plan-line);background:#fff;color:var(--plan-ink);font-size:14px}
+html body .reader-missing.has-missing{border-color:var(--plan-ink);background:#fff;color:var(--plan-ink)}
+html body #missingSiteCount{font-weight:500}html body .has-missing #missingSiteCount{color:#b3372b}
+html body #missingSitePreview{color:var(--plan-sub)}
+/* 일보 */
+html body .report{border:0;border-top:2px solid var(--plan-ink);border-radius:0;box-shadow:0 10px 30px rgba(22,24,26,.07)}
+html body .report-kicker,html body .report-kicker.swipe-guide{font-size:13px;font-weight:400;letter-spacing:0;color:var(--plan-sub)}
+html body .report h2{font-size:23px;font-weight:400;line-height:1.3;letter-spacing:-.05em;color:var(--plan-ink)}
+html body .report time{font-size:14px;color:var(--plan-sub)}
+html body .site-progress>div:first-child{font-size:14px;font-weight:400;color:var(--plan-sub)}
+html body .site-progress b{font:400 20px/1.2 "MW Plan Num",Arial,sans-serif;color:var(--plan-ink)}
+html body .site-progress .today-total{font-size:14px;color:var(--plan-sub)}
+html body .site-progress .today-total strong{font-size:15px;font-weight:500;color:var(--plan-ink)}
+html body .site-progress .progress{position:relative;height:5px;border-radius:0;background:#d8dbde}
+html body .site-progress .progress i{border-radius:0;background:var(--plan-ink)}
+html body .process-list{border:0;border-top:1px solid var(--plan-ink);border-bottom:1px solid var(--plan-line);border-radius:0;background:none}
+html body .process-head,html body .process-row{grid-template-columns:minmax(44px,.55fr) minmax(0,1.6fr) 44px 46px;padding-left:2px;padding-right:2px}
+html body .process-head{min-height:32px;background:none;color:var(--plan-sub);font-size:13px;font-weight:400}
+html body .process-row{min-height:36px;border:0;border-top:1px solid var(--plan-line);background:none;color:var(--plan-ink)}
+html body .process-row:is(:hover,:focus-visible){background:#f1f2f4}
+html body .process-row b{font-size:14.5px;font-weight:500}
+html body .process-work{font-size:14px;line-height:1.4;color:var(--plan-sub)}
+html body .process-row strong{font-size:14.5px;font-weight:500}
+html body .process-row strong small{font-size:13px;font-weight:400}
+html body .process-row .cumulative{color:var(--plan-sub)}
+html body .process-empty{font-size:14px;color:var(--plan-sub)}
+html body .report-note{padding:7px 2px;border-top:1px solid var(--plan-line);font-size:14px;line-height:1.45;color:var(--plan-sub)}
+html body .report-note b{font-weight:500;color:var(--plan-ink)}
+html body .photos button{background:#eceeef}
+html body .photos small{border:1px dashed #c6c9cc;border-radius:0;font-size:14px;color:var(--plan-sub)}
+html body .photos em{background:#16181a99;font:400 22px "MW Plan Num",Arial,sans-serif;place-content:center}
+html body .photos button:is(.is-loading,.is-error)::before{font-size:13px;font-weight:400;color:var(--plan-sub)}
+html body .meta{font-size:13.5px;font-weight:400;color:var(--plan-sub)}
+html body .report-bottom select{border:1px solid var(--plan-line);color:var(--plan-ink);font-size:14px}
+html body .pager button{border:1px solid var(--plan-line);background:#fff;color:var(--plan-ink)}
+html body .pager strong{font-size:15px;font-weight:500;color:var(--plan-ink)}
+html body .pager small{font-size:13px;color:var(--plan-sub)}
+html body .empty{border:0;border-top:2px solid var(--plan-ink);border-radius:0;background:#fff;font-size:14.5px;color:var(--plan-sub)}
+html body .empty b{font:400 20px "MW Plan",Pretendard,sans-serif;letter-spacing:-.04em;color:var(--plan-ink)}
+/* 창 */
+html body :is(.reader-dialog,.photo-download-dialog,.plus-account-dialog,.employee-account-dialog,.mw-push-dialog){border:0!important;border-top:2px solid var(--plan-ink)!important;border-radius:0!important;background:#fff!important;color:var(--plan-ink)!important;box-shadow:0 20px 60px #16181a33!important}
+html body :is(.reader-dialog,.photo-download-dialog,.plus-account-dialog,.employee-account-dialog,.mw-push-dialog)::backdrop{background:#16181a88!important}
+html body :is(.reader-dialog,.photo-download-dialog,.plus-account-dialog,.employee-account-dialog,.mw-push-dialog) button{border-color:var(--plan-line);background:#fff;color:var(--plan-ink);font-size:15px;font-weight:500}
+html body :is(.reader-dialog,.photo-download-dialog,.plus-account-dialog,.employee-account-dialog,.mw-push-dialog) :is(p,label,small,li){font-size:14px;font-weight:400;color:var(--plan-sub)}
+html body :is(.reader-dialog,.employee-account-dialog,.mw-push-dialog) :is(input:not([type=checkbox]),select){border:1px solid var(--plan-line);background:#fff;color:var(--plan-ink)}
+html body :is(.employee-account-dialog,.mw-push-dialog) header small{font:400 13px "MW Plan Num","MW Plan",sans-serif;letter-spacing:1.4px;color:var(--plan-sub)}
+html body #missingSiteList li{color:var(--plan-ink);font-size:15px;font-weight:400;border-color:var(--plan-line)}#missingSiteList{border-color:var(--plan-line)}
+html body :is(.reader-search-submit,.employee-account-primary,.photo-download-sheet button:first-of-type,.mw-push-actions [data-enable],.plus-primary,#plusNativeInstall){border-color:var(--plan-ink)!important;background:var(--plan-ink)!important;color:#fff!important}
+html body :is(.mw-push-state,.employee-login-number,.employee-account-success){border:1px solid var(--plan-line);border-radius:0;background:#f4f5f6;color:var(--plan-ink)}
+html body .mw-push-sites{border-color:var(--plan-line);border-radius:0}html body .mw-push-sites input{accent-color:var(--plan-ink)}
+html body .mw-push-status{color:var(--plan-green)}html body :is(#reportSearchError,#downloadStatus,.employee-account-status){color:#b3372b!important}
+html body #mwPushToast{border-radius:0;background:var(--plan-ink)}
+html body :is(.photo-download-dialog,.plus-account-dialog){width:min(calc(100% - 28px),440px);height:fit-content;margin:auto}
+html body :is(.mw-push-state,.mw-push-actions [data-enable],.employee-account-primary,.employee-account-success){font-weight:500!important}
+html body .process-row :is(b,.process-work,strong){line-height:1.4;padding-top:1px}
+@media(min-width:601px){html body .reader-header-actions .mw-push-button{width:46px;min-width:46px;flex-basis:46px}html body .reader-header-actions .mw-push-button svg{display:none}}
+/* 사진 크게 보기 */
+html body #photoDialog,html body #photoDialog::backdrop{background:#0e0f10}
+html body #photoDialog button{border:1px solid #4a4e52;background:#232528;color:#fff;font-size:15px}
+html body .photo-swipe-hint{font-size:13px;color:#b4b8bb}
+/* 로그인·설치 안내 */
+html body .plus-auth-card{border:0;border-top:2px solid var(--plan-ink);border-radius:0;box-shadow:0 10px 30px rgba(22,24,26,.07)}
+html body .plus-wordmark{font:400 34px/1.2 "MW Plan",Pretendard,sans-serif;letter-spacing:-.05em}
+html body .plus-wordmark span{color:var(--plan-green)}
+html body .plus-tagline,html body .plus-auth-card p{font-size:14.5px;line-height:1.7;color:var(--plan-sub)}
+html body .plus-auth-card label{font-size:14px;color:var(--plan-ink)}
+html body .plus-auth-card :is(input,select){border-color:var(--plan-line);background:#fff;color:var(--plan-ink)}
+html body .plus-auth-card button{border-color:var(--plan-line);color:var(--plan-ink);font-size:15px}
+html body .plus-auth-card :is(.plus-link,.plus-install-text){font-size:14px;color:var(--plan-sub)}
+html body .plus-auth-card small{font-size:13px;color:var(--plan-sub)}
+html body #plusAuthMessage{color:#b3372b}
+html body #plusInstallDialog,html body #plusInstallDialog header{background:#f9fafb;color:var(--plan-ink)}
+html body #plusInstallDialog header{display:flex;align-items:center;justify-content:space-between}
+html body #plusInstallDialog button{border-color:var(--plan-line);color:var(--plan-ink)}
+html body #plusInstallDialog section{font-size:15px;color:var(--plan-sub)}html body #plusInstallDialog h3{color:var(--plan-ink)}
+html body .plus-install-preview{border:0;border-top:2px solid var(--plan-ink);border-radius:0}
+html body .plus-install-preview b{font:400 22px "MW Plan",Pretendard,sans-serif;color:var(--plan-ink)}
+html body .reader-header-actions :is(#plusAccount,#plusInstall){font-size:13.5px}html body .reader-header-actions #refresh{border-radius:0!important}html body .plus-install-preview p{font-size:14px}
+@media(max-width:390px){html body .plus-heading h1{font-size:15.5px}.plus-logo{width:40px;height:40px}html body .reader-action-buttons{gap:4px}}
+@media(max-width:379px){html body .plus-heading{gap:6px}html body .plus-heading h1{font-size:14.5px}.plus-logo{width:36px;height:36px}html body .reader-action-buttons{gap:3px}html body .reader-header-actions :is(#plusAccount,#plusInstall){width:39px;min-width:39px;padding:0;font-size:13px}html body .reader-header-actions :is(.mw-push-button,#refresh){width:34px;min-width:34px;flex-basis:34px}html body .plus-opening-control{margin-right:0}}
+@media(max-width:345px){html body .plus-heading{gap:4px}html body .plus-heading h1{font-size:12.5px}.plus-logo{width:28px;height:28px}html body .reader-header-actions :is(#plusAccount,#plusInstall){width:35px;min-width:35px}html body .reader-header-actions :is(.mw-push-button,#refresh){width:31px;min-width:31px;flex-basis:31px}html body nav button{padding:0 9px;font-size:14px}}
+@media(max-height:730px){html body .report h2{font-size:20px}html body .process-row{min-height:32px}html body .reader-header-actions button,html body #refresh{height:36px!important;min-height:36px!important}}

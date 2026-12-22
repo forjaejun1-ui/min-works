@@ -712,11 +712,11 @@ document.getElementById('newCalendarEvent').addEventListener('click',()=>notify(
 
 // 사용자 설정: 기기별 자동 저장 및 즉시 반영
 const settingsKey='minWorksUserSettings';
-const settingDefaults={theme:'light',fontSize:'normal',fontStep:2,density:'comfortable',accent:'lime',contrast:false,displayMode:'pc',startView:'dashboard',siteCount:'4',financeSummary:true,calendarSummary:true,processRows:'1',photoQuality:'고화질',autosave:true,openAfterSubmit:false,hideMoney:false,retention:'1년',wifiOnly:false};
+const settingDefaults={theme:'light',fontSize:'normal',fontStep:3,density:'comfortable',accent:'lime',contrast:false,displayMode:'pc',startView:'dashboard',siteCount:'4',financeSummary:true,calendarSummary:true,processRows:'1',photoQuality:'고화질',autosave:true,openAfterSubmit:false,hideMoney:false,retention:'1년',wifiOnly:false};
 const storedSettings=JSON.parse(localStorage.getItem(settingsKey)||'{}');
 let userSettings={...settingDefaults,...storedSettings};
-// PC 글자 단계를 한 칸씩 올렸습니다(예전 '크게' = 지금 '보통'). 예전에 '크게'를 골라 둔 PC는 '보통'으로 옮겨 같은 크기를 유지합니다.
-if(!storedSettings.fontStep){if(storedSettings.fontSize==='large'&&!(window.innerWidth<=700||matchMedia('(pointer: coarse)').matches&&window.innerWidth<=1100))userSettings.fontSize='normal';if(Object.keys(storedSettings).length)localStorage.setItem(settingsKey,JSON.stringify(userSettings));}
+// v134에서 한 칸 올렸던 PC 글자 단계를 되돌렸습니다. 그 사이 '작게'를 골라 둔 PC는 '보통'으로 옮겨 같은 크기를 유지합니다.
+if(storedSettings.fontStep!==3&&Object.keys(storedSettings).length){if(storedSettings.fontStep===2&&storedSettings.fontSize==='small'&&!(window.innerWidth<=700||matchMedia('(pointer: coarse)').matches&&window.innerWidth<=1100))userSettings.fontSize='normal';userSettings.fontStep=3;localStorage.setItem(settingsKey,JSON.stringify(userSettings));}
 // Older versions stored five rows even when the user never selected a preference.
 if(userSettings.processRows==='5'&&!userSettings.customProcessRows)userSettings.processRows='1';
 userSettings.theme='light';
@@ -2108,11 +2108,34 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     const panel = document.querySelector('.home-calendar-panel');
     const connection = document.querySelector('[data-settings-panel="data"] .connection-card');
     let loading = false;
+    let span = 0; // 0 = 오늘부터 2주, 1 = 그다음 2주 …
+    const seoulDay = (add = 0, base = Date.now()) => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date(base + add * 86400000));
+    // 일정의 첫날과 마지막 날(한국 날짜). 종일 일정의 끝 날짜는 구글이 하루 뒤로 주므로 하루를 뺍니다.
+    const eventDays = event => {
+      if (!event.start) return [seoulDay(), seoulDay()];
+      const first = event.allDay ? String(event.start).slice(0,10) : seoulDay(0, Date.parse(event.start));
+      const last = !event.end ? first : event.allDay ? seoulDay(-1, Date.parse(`${String(event.end).slice(0,10)}T00:00:00+09:00`)) : seoulDay(0, Date.parse(event.end) - 1);
+      return [first, last < first ? first : last];
+    };
     const renderState = (state, events = [], calendarName = '회사 Google Calendar') => {
       if (!panel) return;
       if (state === 'connected') {
-        panel.innerHTML = `<div class="panel-head"><div><p class="eyebrow">COMPANY GOOGLE CALENDAR</p><h2>다가오는 회사 일정</h2><small>${escapeHtml(calendarName)} · 직원 공통</small></div><button class="google-calendar-refresh"><span class="material-symbols-rounded">refresh</span>새로고침</button></div><div class="real-calendar-events">${events.length ? events.slice(0,8).map(event => `<article><time>${formatEventDate(event.start,event.allDay)}</time><div><b>${escapeHtml(event.title || '제목 없는 일정')}</b><small>${escapeHtml(event.location || (event.allDay?'종일 일정':'회사 일정'))}</small></div><span class="material-symbols-rounded">event</span></article>`).join('') : '<p>오늘 이후 등록된 회사 일정이 없습니다.</p>'}</div>`;
-        panel.querySelector('.google-calendar-refresh').addEventListener('click', loadCompanyCalendar);
+        panel.innerHTML = `<div class="panel-head"><div><p class="eyebrow">COMPANY GOOGLE CALENDAR</p><h2>다가오는 회사 일정</h2><small>${escapeHtml(calendarName)} · 직원 공통</small></div><div class="calendar-span"><button type="button" data-step="-1" aria-label="이전 2주"><span class="material-symbols-rounded">chevron_left</span></button><b aria-live="polite"></b><button type="button" data-step="1" aria-label="다음 2주"><span class="material-symbols-rounded">chevron_right</span></button></div><button class="google-calendar-refresh" aria-label="회사 일정 새로고침"><span class="material-symbols-rounded">refresh</span>새로고침</button></div><div class="real-calendar-events"></div>`;
+        const [prev, next] = panel.querySelectorAll('.calendar-span button');
+        const drawSpan = () => {
+          const from = seoulDay(span * 14), to = seoulDay(span * 14 + 13), short = day => day.slice(5).split('-').map(Number).join('. ');
+          const list = events.filter(event => { const [first, last] = eventDays(event); return first <= to && (span ? first >= from : last >= from); });
+          panel.querySelector('.calendar-span b').textContent = `${short(from)} ~ ${short(to)}`;
+          prev.disabled = !span;
+          next.disabled = !events.some(event => eventDays(event)[0] > to);
+          const box = panel.querySelector('.real-calendar-events');
+          box.innerHTML = list.length ? list.map(event => `<article><time>${formatEventDate(event.start,event.allDay)}</time><b>${escapeHtml(event.title || '제목 없는 일정')}</b>${event.location ? `<small>${escapeHtml(event.location)}</small>` : ''}</article>`).join('') : `<p>이 2주 동안 등록된 회사 일정이 없습니다.${next.disabled ? '' : ' 다음 일정은 › 를 눌러 보세요.'}</p>`;
+          box.scrollTop = 0;
+        };
+        prev.addEventListener('click', () => { span -= 1; drawSpan(); });
+        next.addEventListener('click', () => { span += 1; drawSpan(); });
+        drawSpan();
+        panel.querySelector('.google-calendar-refresh').addEventListener('click', () => { span = 0; loadCompanyCalendar(); });
       } else {
         panel.innerHTML = `<div class="panel-head"><div><p class="eyebrow">COMPANY GOOGLE CALENDAR</p><h2>다가오는 회사 일정</h2></div><button class="google-calendar-refresh"><span class="material-symbols-rounded">refresh</span>다시 연결</button></div><div class="google-home-state"><span class="material-symbols-rounded">${state==='loading'?'sync':'link_off'}</span><div><b>${state==='loading'?'회사 일정을 불러오는 중입니다.':'회사 Google Calendar 연결을 확인해주세요.'}</b><p>${state==='loading'?'잠시만 기다려주세요.':'관리자가 회사 계정에서 한 번만 연결하면 모든 직원에게 같은 일정이 표시됩니다.'}</p></div></div>`;
         panel.querySelector('.google-calendar-refresh').addEventListener('click', loadCompanyCalendar);
@@ -2126,8 +2149,8 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     };
     async function loadCompanyCalendar() {
       if (window.MIN_WORKS_TEST) {
-        const day = add => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date(Date.now()+add*86400000));
-        renderState('connected', ['현장 소장 회의','목공 자재 반입','준공 검사','직원 연차','월간 안전 점검'].map((title,index)=>({title:`[예시] ${title}`,start:day(index*2),allDay:true})), '예시 일정');
+        const item = (title,add,time) => ({title:`[예시] ${title}`,start:seoulDay(add)+(time?`T${time}:00+09:00`:''),allDay:!time});
+        renderState('connected', [item('현장 소장 회의',0),item('목공 자재 반입',2),item('공사입찰(정오 마감)',7,'12:00'),item('준공 검사',8),item('직원 연차',10),item('월간 안전 점검',16),item('신년 전체 회의',20,'09:30')], '예시 일정');
         return;
       }
       if (loading) return;
@@ -2148,7 +2171,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     document.addEventListener('minworks:user-ready', loadCompanyCalendar, { once:true });
     if (window.MIN_WORKS_TEST || localStorage.getItem('minWorksSessionV1')) loadCompanyCalendar(); else renderState('loading');
   }
-  function formatEventDate(start,allDay) { if (!start) return '일정'; const date=new Date(allDay?`${start}T00:00:00+09:00`:start); return new Intl.DateTimeFormat('ko-KR',{month:'short',day:'numeric',hour:allDay?undefined:'2-digit',minute:allDay?undefined:'2-digit',timeZone:'Asia/Seoul'}).format(date); }
+  function formatEventDate(start,allDay) { if (!start) return '일정'; const date=new Date(allDay?`${start}T00:00:00+09:00`:start); return new Intl.DateTimeFormat('ko-KR',{month:'short',day:'numeric',weekday:'short',hour:allDay?undefined:'2-digit',minute:allDay?undefined:'2-digit',timeZone:'Asia/Seoul'}).format(date); }
   function escapeHtml(value) { const node=document.createElement('span'); node.textContent=value || ''; return node.innerHTML; }
 
   function setupLiveWelcome() {

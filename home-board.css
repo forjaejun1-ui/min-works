@@ -66,11 +66,22 @@ body.ui-v54:not(.mw-compact) #dashboardView .summary-grid>.summary-card{min-widt
 #dashboardView .real-calendar-events article{border:0!important;border-top:1px solid var(--plan-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
 #dashboardView .real-calendar-events time{background:none!important;color:var(--plan-ink)!important;font-weight:500!important}
 #dashboardView .summary-grid .real-calendar-events{flex:1;min-height:0;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))!important;grid-auto-rows:max-content;align-content:start;gap:0 24px!important;margin:0!important;overflow:hidden auto;scrollbar-width:thin}
-#dashboardView .summary-grid .real-calendar-events article{display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;align-items:center;gap:8px!important;min-height:0!important;padding:8px 0!important}
-#dashboardView .summary-grid .real-calendar-events time{width:auto!important;height:auto!important;padding:0!important;font-size:15.5px!important;text-align:left!important;white-space:nowrap}
-#dashboardView .summary-grid .real-calendar-events article>span{display:none!important}
-#dashboardView .summary-grid .real-calendar-events :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#dashboardView .summary-grid .real-calendar-events b{font-size:15.5px!important}
+/* 날짜는 위, 내용은 아래 */
+#dashboardView .real-calendar-events article{display:block!important;min-width:0;min-height:0!important;padding:8px 0 10px!important}
+#dashboardView .real-calendar-events article>*{display:block!important;width:auto!important;height:auto!important;margin:0!important;padding:0!important;text-align:left!important;line-height:1.45!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashboardView .real-calendar-events time{font-size:14px!important;color:var(--plan-sub)!important}
+#dashboardView .real-calendar-events b{font-size:15.5px!important}
+#dashboardView .real-calendar-events small{font-size:13px!important}
+#dashboardView .real-calendar-events>p{grid-column:1/-1;margin:8px 0!important;font-size:14.5px!important;color:var(--plan-sub)!important}
+#dashboardView .calendar-span{display:flex;align-items:center;gap:4px;margin-left:auto;flex:none}
+#dashboardView .calendar-span b{min-width:104px;font-size:14px!important;font-weight:500!important;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#dashboardView .calendar-span button{display:grid;place-items:center;width:32px;height:32px;padding:0!important;border:0!important;background:none!important;color:var(--plan-ink)!important;cursor:pointer}
+#dashboardView .calendar-span button:disabled{opacity:.25;cursor:default}
+#dashboardView .calendar-span button span{font-size:22px!important}
+#dashboardView .home-calendar-panel{container:calendar/inline-size}
+@container calendar (max-width:215px){#dashboardView .summary-grid>.home-calendar-panel h2{font-size:17px!important;white-space:normal;word-break:keep-all;line-height:1.25!important}#dashboardView .home-calendar-panel .calendar-span{gap:0;margin:0 -6px!important;justify-content:space-between}#dashboardView .calendar-span b{min-width:0;font-size:13px!important;letter-spacing:-.3px}#dashboardView .calendar-span button{width:22px}}
+/* 칸이 좁으면 기간 줄을 제목 아래로 */
+@container calendar (max-width:430px){#dashboardView .real-calendar-events time{white-space:normal!important}#dashboardView .home-calendar-panel .panel-head{flex-wrap:wrap;gap:2px 8px!important}#dashboardView .home-calendar-panel .panel-head>div:first-child{flex:1 1 0;min-width:0}#dashboardView .home-calendar-panel .calendar-span{order:3;flex:1 0 100%;margin:0 0 0 -8px}}
 #dashboardView .summary-grid>.home-calendar-panel .google-calendar-refresh{flex:none;gap:0!important;width:34px;height:34px;padding:0!important;justify-content:center;font-size:0!important}
 #dashboardView .summary-grid>.home-calendar-panel .google-calendar-refresh span{font-size:18px!important}
 body.ui-v54:not(.mw-compact) #dashboardView .summary-card,body.ui-v54:not(.mw-compact) #dashboardView .summary-card.highlight>div:first-child{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important}

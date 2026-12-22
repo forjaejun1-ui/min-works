@@ -133,11 +133,10 @@ body{font-family:"Noto Sans KR",Pretendard,Arial,sans-serif;background:var(--lig
 }
 
 /* 글자 크기 설정이 px 기반 화면에서도 실제로 보이도록 전체 업무 영역을 확대/축소 */
-/* 글자 크기: PC는 작게 1 · 보통 1.1 · 크게 1.2, 폰(폰 미리보기 포함)은 예전 값 그대로 */
-body{--mw-zoom:1.1}body.font-small{--mw-zoom:1}body.font-large{--mw-zoom:1.2}
-body:is(.force-mobile,.auto-mobile){--mw-zoom:1}body.font-small:is(.force-mobile,.auto-mobile){--mw-zoom:.92}body.font-large:is(.force-mobile,.auto-mobile){--mw-zoom:1.1}
+/* 글자 크기: 작게 .92 · 보통 1 · 크게 1.1 */
+body{--mw-zoom:1}body.font-small{--mw-zoom:.92}body.font-large{--mw-zoom:1.1}
 main{zoom:var(--mw-zoom)}@media print{main{zoom:1}}
-@media(max-width:700px){body,body:is(.force-mobile,.auto-mobile){--mw-zoom:1}body.font-small,body.font-small:is(.force-mobile,.auto-mobile){--mw-zoom:.96}body.font-large,body.font-large:is(.force-mobile,.auto-mobile){--mw-zoom:1.04}}
+@media(max-width:700px){body.font-small{--mw-zoom:.96}body.font-large{--mw-zoom:1.04}}
 
 /* PC에서 모바일 작업 화면을 미리 보고 사용할 수 있는 수동 모드 */
 @media(min-width:701px){
