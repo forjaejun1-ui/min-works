@@ -137,7 +137,7 @@
     constructionReports:Object.fromEntries(['minworks-imports-v1','minworks-evaluations-v1','minworks-vendors-v1'].map(key=>{try{return[key,JSON.parse(localStorage.getItem(key)||(key.includes('evaluations')?'{}':'[]'))]}catch{return[key,key.includes('evaluations')?{}:[]]}})),safetyRecords:readArray('SafetyRecordsV1'),tbmReports:readArray('minWorksTbmRecordsV1'),payments:readArray('minWorksPlannedPaymentsV2'),receivables:readArray('minWorksReceivablesV2'),qaBoard:(()=>{try{return JSON.parse(localStorage.getItem('minWorksQaBoardV1')||'{"posts":[],"plans":[]}')}catch{return{posts:[],plans:[]}}})(),savedAt:new Date().toISOString()
   }}
   function cache(payload,nextVersion){baseline=payload;try{localStorage.setItem(CACHE_KEY,JSON.stringify({version:nextVersion,payload}));}catch{/* The current session keeps the acknowledged server copy in memory. */}window.MIN_WORKS_CLOUD_VERSION=nextVersion;version=nextVersion}
-  function isEditing(){if(document.querySelector('#lettersView.active') && ['letterMemo','letter-gemini','letter-pc'].some(id=>document.getElementById(id)?.value.trim()))return true;if(window.MIN_WORKS_VENDOR_DIRTY||window.MIN_WORKS_SAFETY_DIRTY||window.MIN_WORKS_REPORT_DIRTY||window.MIN_WORKS_TRANSACTION||window.MIN_WORKS_TBM_DIRTY)return true;return !!document.querySelector('.modal.show,.daily-editor:not([hidden]),.report-viewer.show:not(.docked),.issue-peek.show,.export-modal.show,.report-download-modal.show')}
+  function isEditing(){if(document.querySelector('#lettersView.active') && ['letterMemo','letter-gemini','letter-pc'].some(id=>document.getElementById(id)?.value.trim()))return true;if(window.MIN_WORKS_VENDOR_DIRTY||window.MIN_WORKS_SAFETY_DIRTY||window.MIN_WORKS_REPORT_DIRTY||window.MIN_WORKS_TRANSACTION||window.MIN_WORKS_TBM_DIRTY)return true;/* 사진대지는 화면을 보는 동안만 작성 중으로 봅니다. */return !!document.querySelector('#documentsView.active #safetyEditor:not([hidden]) #photoLedgerFrame,.modal.show,.daily-editor:not([hidden]),.report-viewer.show:not(.docked),.issue-peek.show,.export-modal.show,.report-download-modal.show')}
   function offerUpdate(){
     if(document.getElementById('companyUpdateButton'))return;
     const button=document.createElement('button');
@@ -269,7 +269,16 @@
     }
   }
   function queue(){if(window.MIN_WORKS_TRANSACTION)return;if(!started||document.body.classList.contains('auth-pending'))return;dirty=true;if(saving)return;clearTimeout(timer);timer=setTimeout(save,900)}
-  window.MIN_WORKS_CLOUD={saveNow:async(newCard=null)=>{if(!started)await init();const until=Date.now()+30000;if(saving)saveProgress('이전 저장 완료 기다리는 중…');while(saving){if(Date.now()>until)throw new Error("이전 저장을 기다리는 중입니다. 잠시 뒤 다시 저장하세요.");await new Promise(r=>setTimeout(r,100));}return save(true,newCard);},hasSaved:async(key,value)=>{const {response,data}=await request('/company-state');if(!response.ok)throw Error(data.error||'저장 결과를 확인하지 못했습니다.');return !differs(data.payload?.[key],value);}};
+  // 새로고침 버튼: 서버에서 새 자료를 받습니다. 'latest' 반영됨, 'offer' 최신 자료 보기 버튼 표시, 'busy' 작성·저장 중
+  async function refreshNow(){
+    if(!started)await init();
+    while(polling)await new Promise(r=>setTimeout(r,100));
+    if(isEditing()||saving||dirty)return 'busy';
+    polling=true;
+    try{await pull(true);}finally{polling=false;}
+    return document.getElementById('companyUpdateButton')?'offer':'latest';
+  }
+  window.MIN_WORKS_CLOUD={refresh:refreshNow,saveNow:async(newCard=null)=>{if(!started)await init();const until=Date.now()+30000;if(saving)saveProgress('이전 저장 완료 기다리는 중…');while(saving){if(Date.now()>until)throw new Error("이전 저장을 기다리는 중입니다. 잠시 뒤 다시 저장하세요.");await new Promise(r=>setTimeout(r,100));}return save(true,newCard);},hasSaved:async(key,value)=>{const {response,data}=await request('/company-state');if(!response.ok)throw Error(data.error||'저장 결과를 확인하지 못했습니다.');return !differs(data.payload?.[key],value);}};
   window.addEventListener('minworks:qa-changed',queue);
   let polling=false;
   async function poll(){
@@ -1422,7 +1431,7 @@ applyExtendedSettings();
 /* Storage manager and site archive export */
 (() => {
   'use strict';
-  const TRASH_KEY='minworks_storage_trash_v1',RETENTION_KEY='minworks_storage_retention_v1',EXPORTED_KEY='minworks_exported_sites_v1';
+  const TRASH_KEY='minworks_storage_trash_v1',RETENTION_KEY='minworks_storage_retention_v1',EXPORTED_KEY='minworks_exported_sites_v2'/* v1에는 일보 한 건만 저장한 기록이 섞여 있어 쓰지 않습니다. */;
   const encoder=new TextEncoder();
   const cards=()=>[...document.querySelectorAll('.report-card')];
   const cardPhotos=card=>Array.isArray(card.reportPhotos)?card.reportPhotos:[];
@@ -1498,13 +1507,14 @@ applyExtendedSettings();
   function le16(value){return new Uint8Array([value&255,(value>>>8)&255])}function le32(value){return new Uint8Array([value&255,(value>>>8)&255,(value>>>16)&255,(value>>>24)&255])}function concat(...arrays){const length=arrays.reduce((sum,array)=>sum+array.length,0),result=new Uint8Array(length);let offset=0;arrays.forEach(array=>{result.set(array,offset);offset+=array.length});return result}
   function openSitePdf(site){const button=document.querySelector('.all-reports-pdf');if(!button)return notify('PDF 내보내기 기능을 찾지 못했습니다.');button.click();setTimeout(()=>{const select=document.querySelector('.report-download-modal .report-site-select select');if(select&&[...select.options].some(option=>option.value===site)){select.value=site;select.dispatchEvent(new Event('change'))}},0)}
   function markExported(site,type){const exported=read(EXPORTED_KEY,{});exported[site]={type,at:new Date().toISOString()};localStorage.setItem(EXPORTED_KEY,JSON.stringify(exported))}
-  function requestSiteCleanup(site){const exported=read(EXPORTED_KEY,{});if(!exported[site]){notify('안전을 위해 ZIP 또는 PDF로 먼저 내보내주세요.');return}if(!confirm(`${site} 자료를 휴지통으로 이동할까요? 7일 동안 복구할 수 있습니다.`))return;moveSiteToTrash(site)}
-  function moveSiteToTrash(site){const trash=read(TRASH_KEY,[]),selected=cards().filter(card=>card.dataset.site===site);selected.forEach(card=>{trash.push({site,html:card.outerHTML,photos:cardPhotos(card),processes:card.reportProcesses||[],deletedAt:Date.now()});card.remove()});localStorage.setItem(TRASH_KEY,JSON.stringify(trash));document.querySelectorAll('.date-group').forEach(group=>{if(!group.querySelector('.report-card'))group.remove()});window.refreshMinWorksSummary?.();refreshStorage();notify(`${site} 자료를 휴지통으로 이동했습니다.`)}
+  function requestSiteCleanup(site){const exported=read(EXPORTED_KEY,{});if(!exported[site]){notify('안전을 위해 ZIP 또는 PDF로 먼저 내보내주세요.');return}if(!confirm(trashQuestion(site)))return;moveSiteToTrash(site)}
+  function trashQuestion(site){const count=cards().filter(card=>card.dataset.site===site).length;return `${site} 현장의 공사일보 ${count}건을 모두 휴지통으로 옮길까요?\n\n다른 직원 화면에서도 사라집니다. 7일 안에 이 기기에서만 복구할 수 있습니다.`}
+  function moveSiteToTrash(site){const trash=read(TRASH_KEY,[]),selected=cards().filter(card=>card.dataset.site===site);selected.forEach(card=>{trash.push({site,html:card.outerHTML,photos:cardPhotos(card),processes:card.reportProcesses||[],deletedAt:Date.now()})});try{localStorage.setItem(TRASH_KEY,JSON.stringify(trash))}catch{notify('기기 저장공간이 부족해 휴지통으로 옮기지 않았습니다. 자료는 그대로 있습니다.');return}selected.forEach(card=>card.remove());document.querySelectorAll('.date-group').forEach(group=>{if(!group.querySelector('.report-card'))group.remove()});window.refreshMinWorksSummary?.();refreshStorage();notify(`${site} 자료를 휴지통으로 이동했습니다.`)}
   function renderTrash(){purgeExpiredTrash();const trash=read(TRASH_KEY,[]),count=document.getElementById('storageTrashCount');if(count)count.textContent=`${trash.length}개 자료 · 7일 후 영구 삭제`}
   function purgeExpiredTrash(){const limit=Date.now()-7*86400000,trash=read(TRASH_KEY,[]),kept=trash.filter(item=>Number(item.deletedAt)>limit);if(kept.length!==trash.length)localStorage.setItem(TRASH_KEY,JSON.stringify(kept))}
   function restoreTrash(){const trash=read(TRASH_KEY,[]),target=document.getElementById('todayReports');if(!trash.length)return notify('복구할 자료가 없습니다.');trash.forEach(item=>{const wrap=document.createElement('div');wrap.innerHTML=item.html;const card=wrap.firstElementChild;if(!card)return;card.reportPhotos=item.photos||[];card.reportProcesses=item.processes||[];target.prepend(card);window.attachReportCard?.(card)});localStorage.setItem(TRASH_KEY,'[]');refreshStorage();window.refreshMinWorksSummary?.();notify('휴지통 자료를 모두 복구했습니다.')}
   function emptyTrash(){const trash=read(TRASH_KEY,[]);if(!trash.length)return notify('휴지통이 비어 있습니다.');if(!confirm(`${trash.length}개 자료를 영구 삭제할까요? 복구할 수 없습니다.`))return;localStorage.setItem(TRASH_KEY,'[]');refreshStorage();notify('휴지통을 비웠습니다.')}
-  function offerRetention(site,type){if(!site)return;if(window.MIN_WORKS_TEST){if(type!=='PDF')markExported(site,type);return;}markExported(site,type);setTimeout(()=>{if(confirm(`${site} 내보내기가 완료되었습니다. 앱 자료를 30일간 더 보관할까요?`)){const retention=read(RETENTION_KEY,{});retention[site]={until:Date.now()+30*86400000,type};localStorage.setItem(RETENTION_KEY,JSON.stringify(retention));notify('30일 보관으로 설정했습니다.')}else if(confirm('지금 휴지통으로 이동할까요? 7일 동안 복구할 수 있습니다.'))moveSiteToTrash(site)},1200)}
+  function offerRetention(site,type){if(!site)return;if(window.MIN_WORKS_TEST){if(type!=='PDF')markExported(site,type);return;}markExported(site,type);setTimeout(()=>{if(confirm(`${site} 내보내기가 완료되었습니다. 앱 자료를 30일간 더 보관할까요?`)){const retention=read(RETENTION_KEY,{});retention[site]={until:Date.now()+30*86400000,type};localStorage.setItem(RETENTION_KEY,JSON.stringify(retention));notify('30일 보관으로 설정했습니다.')}else if(confirm(trashQuestion(site)))moveSiteToTrash(site)},1200)}
   function escapeHtml(value){return String(value||'').replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]))}
   document.getElementById('storageRefresh')?.addEventListener('click',refreshStorage);document.getElementById('restoreStorageTrash')?.addEventListener('click',restoreTrash);document.getElementById('emptyStorageTrash')?.addEventListener('click',emptyTrash);
   document.querySelectorAll('[data-view="storage"]').forEach(button=>button.addEventListener('click',()=>setTimeout(refreshStorage,0)));
@@ -1729,15 +1739,16 @@ applyExtendedSettings();
 
     modal.querySelectorAll('[data-pdf-photos]').forEach(button => button.addEventListener('click', async () => {
       if(exporting)return;if (!selectedCards.length) { notify('저장할 공사일보가 없습니다.'); return; }exporting=true;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=true);
-      try{await printReports(selectedCards, button.dataset.pdfPhotos === 'include');close()}finally{exporting=false;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=false)}
+      try{await printReports(selectedCards, button.dataset.pdfPhotos === 'include', bulkMode?siteSelect.value:'');close()}finally{exporting=false;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=false)}
     }));
     modal.querySelector('[data-jpg-download]').addEventListener('click', async () => {
       if(exporting)return;if (!selectedCards.length) { notify('저장할 공사일보가 없습니다.'); return; }exporting=true;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=true);
-      try{await downloadReportsJpg(selectedCards);close()}finally{exporting=false;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=false)}
+      try{await downloadReportsJpg(selectedCards, bulkMode?siteSelect.value:'');close()}finally{exporting=false;modal.querySelectorAll('.report-download-options button').forEach(item=>item.disabled=false)}
     });
 
-    async function downloadReportsJpg(cards) {
-      let completed=0;await Promise.race([Promise.all(['44px "MW Plan"','600 24px Pretendard','22px Pretendard'].map(font=>document.fonts.load(font,'가'))).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
+    // wholeSite: 현장 전체를 저장할 때만 현장명이 들어옵니다. 한 건 저장이나 빠진 사진이 있으면 자료 정리를 묻지 않습니다.
+    async function downloadReportsJpg(cards, wholeSite='') {
+      let completed=0,missing=0;await Promise.race([Promise.all(['44px "MW Plan"','600 24px Pretendard','22px Pretendard'].map(font=>document.fonts.load(font,'가'))).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
       for (const card of cards) {
         const photos=getPhotos(card),processes=cardProcessEntries(card),canvas=document.createElement('canvas');
         canvas.width=1240;let context=canvas.getContext('2d');context.font='22px Pretendard,"Malgun Gothic",Arial,sans-serif';
@@ -1764,10 +1775,11 @@ applyExtendedSettings();
         context.fillStyle='#71757d';context.font='18px Arial,sans-serif';context.fillText('MIN WORKS',70,canvas.height-35);
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)throw new Error('이미지를 만들지 못했습니다.');
         const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=safeFileName(card.dataset.site)+'_'+safeFileName(card.dataset.reportDate||'공사일보')+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);completed++;
+        missing+=failed;
         if(failed)notify('사진 '+failed+'장을 불러오지 못했습니다. 원본 사진을 확인해주세요.');
       }
       notify(completed+'개 공사일보 JPG를 만들었습니다.');
-      document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site:cards[0]?.dataset.site||'',type:'JPG'}}));
+      if(wholeSite&&!missing)document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site:wholeSite,type:'JPG'}}));
     }
 
     function drawCanvasText(context,text,x,y,maxWidth,lineHeight){let line='';String(text).split(' ').forEach(word=>{const test=line+word+' ';if(context.measureText(test).width>maxWidth&&line){context.fillText(line,x,y);line=word+' ';y+=lineHeight}else line=test});context.fillText(line,x,y)}
@@ -1784,7 +1796,8 @@ applyExtendedSettings();
     function drawContainedImage(context,image,x,y,width,height){const ratio=Math.min(width/image.width,height/image.height),drawWidth=image.width*ratio,drawHeight=image.height*ratio;context.drawImage(image,x+(width-drawWidth)/2,y+(height-drawHeight)/2,drawWidth,drawHeight)}
     function safeFileName(value){return String(value||'MIN_WORKS').replace(/[\\/:*?"<>|]/g,'_').trim()}
 
-    async function printReports(cards, includePhotos) {
+    async function printReports(cards, includePhotos, wholeSite='') {
+      let missing=0;
       const popup = window.open('', '_blank');
       if (!popup) { notify('팝업을 허용한 뒤 다시 시도해주세요.'); return; }
       popup.document.write('<!doctype html><html lang="ko"><meta charset="utf-8"><body style="font-family:sans-serif;padding:32px">사진과 공사일보를 준비하고 있습니다…</body></html>');
@@ -1796,13 +1809,13 @@ applyExtendedSettings();
         const processes = cardProcessEntries(card);
         const processRows = (processes.length?processes:[{name:'등록 공정',today:Number(card.dataset.totalPeople)||0,work:summary}]).map(item=>`<tr><td>${escapeText(item.name)}</td><td>${Number(item.today)||0}명</td><td>${Number(item.cumulative)||0}명</td><td>${escapeText(item.work||'작업내용 미입력')}</td></tr>`).join('');
         const rawPhotos = includePhotos ? getPhotos(card) : [];
-        const photos = (await Promise.all(rawPhotos.map(async photo=>{try{return{...photo,src:await photoDataUrl(photo.src)}}catch{return null}}))).filter(Boolean);
+        const photos = (await Promise.all(rawPhotos.map(async photo=>{try{return{...photo,src:await photoDataUrl(photo.src)}}catch{missing++;return null}}))).filter(Boolean);
         return `<article class="pdf-report"><header><p>MIN WORKS</p><h1>${site}</h1><h2>${title}</h2></header><dl><div><dt>작성자</dt><dd>${author}</dd></div><div><dt>금일인원 및 작업내용</dt><dd>${processes.length}개 공정</dd></div><div><dt>확인 기록</dt><dd>앱 등록 기록 기준</dd></div></dl><section><h3>금일인원 및 작업내용</h3><table><thead><tr><th>공정</th><th>금일인원</th><th>누계인원</th><th>작업내용</th></tr></thead><tbody>${processRows}</tbody></table></section><section><h3>작업일 · 특이사항</h3><p>${escapeText(card.dataset.reportDate||'')}</p><p style="white-space:pre-wrap">${escapeText(card.dataset.note||'특이사항 없음')}</p></section>${includePhotos ? `<section class="pdf-photos"><h3>현장사진 ${photos.length}장</h3>${photos.length ? `<div>${photos.map((photo,index) => `<figure><img src="${photo.src}" alt="현장사진 ${index+1}"><figcaption>${escapeText(photo.type || '현장사진')} ${index+1}</figcaption></figure>`).join('')}</div>` : '<p>이 일보에 저장된 사진 원본이 없습니다.</p>'}</section>` : ''}</article>`;
       }))).join('');
       popup.document.open();
       popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>MIN WORKS 공사일보</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#16181a;background:#fff;font-family:"MW Print","Noto Sans KR","Malgun Gothic",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}@font-face{font-family:"MW Plan";src:url(${new URL('assets/fonts/Chulseokbu-L.woff2',location.href)}) format("woff2")}@font-face{font-family:"MW Print";src:url(${new URL('assets/fonts/Pretendard-KR-subset.woff2',location.href)}) format("woff2");font-weight:45 920}.pdf-report{width:100%;page-break-after:always}.pdf-report:last-child{page-break-after:auto}header{border-top:2px solid #16181a;border-bottom:1px solid #a4a9ae;padding:12px 0 11px}header p{margin:0;color:#047835;font-weight:500;font-size:12.5px}h1{margin:7px 0 4px;font:400 26px/1.25 "MW Plan","MW Print",sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}h2{margin:0;color:#5f6469;font-size:14px;font-weight:500}dl{display:grid;grid-template-columns:1fr 2fr 1fr;margin:12px 0;border-bottom:1px solid #a4a9ae}dl div{min-width:0;padding:8px 10px;border-right:1px solid #d8dbde}dl div:last-child{border:0}dt{color:#5f6469;font-size:12.5px}dd{margin:4px 0 0;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}h3{margin:16px 0 8px;font-size:14.5px;font-weight:600}section>p{font-size:13.5px;line-height:1.6;margin:0 0 4px}table{border-top:1.5px solid #16181a;width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:9px;border:1px solid #b9bdc1;font-size:13px;text-align:left;overflow-wrap:anywhere}th{background:#f1f2f3;font-weight:500}.pdf-photos>div{display:grid;grid-template-columns:1fr 1fr;gap:8mm}.pdf-photos figure{min-width:0;margin:0;page-break-inside:avoid;break-inside:avoid;text-align:center}.pdf-photos img{display:block;width:100%;height:92mm;margin:0 auto;object-fit:contain;background:#f2f2f2}.pdf-photos figcaption{padding:6px;color:#666;font-size:12.5px;text-align:center}</style></head><body>${reports}<script>window.addEventListener('load',async()=>{await Promise.race([Promise.all([document.fonts.load('400 26px "MW Plan"','가'),document.fonts.load('400 13px "MW Print"','가')]).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);await Promise.all([...document.images].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve})));setTimeout(()=>window.print(),250)});<\/script></body></html>`);
       popup.document.close();
-      document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site:cards[0]?.dataset.site||'',type:'PDF'}}));
+      if(wholeSite&&includePhotos&&!missing)document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site:wholeSite,type:'PDF'}}));
     }
   }
 

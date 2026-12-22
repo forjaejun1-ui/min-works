@@ -608,7 +608,15 @@
     if(riskHeading&&!riskHeading.querySelector('.sample-badge')){const badge=document.createElement('span');badge.className='sample-badge';badge.textContent='샘플 화면 · 실제 등록 자료 아님';riskHeading.appendChild(badge);}
     $('[data-setting="density"]')?.closest('.setting-row')?.remove();userSettings.density='comfortable';document.body.classList.remove('density-compact');
     const refreshButton=document.createElement('button');refreshButton.type='button';refreshButton.id='refreshDaily';refreshButton.className='refresh-daily';refreshButton.innerHTML='<span class="material-symbols-rounded">refresh</span>새로고침';
-    refreshButton.onclick=()=>{refresh();notify('일보 목록과 현장 정보를 새로고침했습니다.');};$('#openDailyEditor').before(refreshButton);
+    refreshButton.onclick=async()=>{
+      if(refreshButton.disabled)return;
+      refreshButton.disabled=true;
+      try{
+        const result=await window.MIN_WORKS_CLOUD?.refresh?.();refresh();
+        notify(result==='busy'?'작성 중인 내용을 저장하거나 닫은 뒤 다시 눌러 주세요.':result==='offer'?'새 회사 자료가 있습니다. ‘최신 회사 자료 보기’를 눌러 주세요.':'일보 목록과 현장 정보를 새로고침했습니다.');
+      }catch{refresh();notify('회사 자료를 받지 못했습니다. 인터넷 연결을 확인해 주세요.');}
+      finally{refreshButton.disabled=false;}
+    };$('#openDailyEditor').before(refreshButton);
     const mobileMenu=$('.mobile-menu-grid');if(mobileMenu&&!mobileMenu.querySelector('[data-menu-view="issues"]')){const b=document.createElement('button');b.dataset.menuView='issues';b.innerHTML='<span class="material-symbols-rounded">report_problem</span><b>이슈 관리</b>';b.onclick=()=>{showView('issues');$('.mobile-all-menu')?.classList.remove('show');};mobileMenu.appendChild(b);}
     // Explicit refreshes avoid observing every render and triggering observer loops.
     document.addEventListener('click',event=>{if(event.target.closest('[data-view],[data-menu-view],[data-go],.daily-filter button,#createSite,[data-site-edit],[data-site-delete],#deleteReport,#restoreStorageTrash,#saveIssue,#deleteIssue,#toggleIssueStatus'))queueRefresh();});
