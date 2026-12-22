@@ -4,7 +4,7 @@ self.addEventListener('push',event=>{
   let data;try{data=event.data?.json()}catch{}if(data?.type!=='mw-report')return;
   const u=new URL(data.url,self.location.origin);if(u.origin!==self.location.origin||!['/min-works/','/min-works-plus/'].includes(u.pathname))return;
   const plus=u.pathname==='/min-works-plus/';
-  await self.registration.showNotification(String(data.title).slice(0,80),{body:String(data.body).slice(0,200),icon:plus?'/min-works/plus-icon-design-192.png':'/min-works/assets/icons/min-works-design-192.png',badge:'/min-works/assets/icons/min-works-design-192.png',tag:'mw-report-'+String(data.id).slice(0,200),data:{url:u.href},renotify:false});
+  await self.registration.showNotification(String(data.title).slice(0,80),{body:String(data.body).slice(0,200),icon:plus?'/min-works/plus-icon-building-192.png':'/min-works/assets/icons/min-works-building-192.png',badge:'/min-works/assets/icons/min-works-badge-96.png',tag:'mw-report-'+String(data.id).slice(0,200),data:{url:u.href},renotify:false});
   for(const c of await self.clients.matchAll({type:'window',includeUncontrolled:false}))if(c.visibilityState==='visible')c.postMessage(data);
  })());
 });

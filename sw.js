@@ -1,11 +1,11 @@
-importScripts('/min-works/push-sw.js?v=save103');
+importScripts('/min-works/push-sw.js?v=v138');
 /* MIN WORKS 오프라인 저장(서비스워커)
    - CORE: 앱을 켜는 데 꼭 필요한 파일. 설치 때 받아 둡니다.
    - OPTIONAL: 서류 도구·플러스 화면 등. 설치 뒤 하나씩 받아 두고, 일부가 실패해도 설치는 성공합니다.
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v137-plus';
+const CACHE = 'min-works-v138-icon';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -26,7 +26,7 @@ const CORE = [
   './',
   './device-session.js?v=63',
   './mobile-update.css?v=v134',
-  './index.html?v=v137',
+  './index.html?v=v138',
   './app-latest.css?v=v137',
   './ui-foundation.css?v=v134',
   './ui-modern.css?v=v136',
@@ -45,24 +45,25 @@ const CORE = [
   './scroll-line.js?v=v135',
   './plan-theme.css?v=v135',
   './schedule-share.js?v=v134',
-  './app-latest.js?v=v137',
+  './app-latest.js?v=v138',
   './issue-owner-sync.js?v=issues22',
-  './patch-notes-current.js?v=v137',
+  './patch-notes-current.js?v=v138',
   './my-signature.js?v=sign122',
   './qa-board.js?v=patch130',
   './qa-board.css?v=v134',
   './ui-experience.js?v=v136',
-  './manifest.webmanifest?v=design68',
-  './reader-admin.js?v=v137',
+  './manifest.webmanifest?v=v138',
+  './reader-admin.js?v=v138',
   './safety-engine.js?v=v134',
   './safety-enhancements.js?v=safety124',
   './safety-forms.css?v=v134',
   './safety-native.js?v=v134',
   './safety-native.css?v=v134',
-  './assets/icons/min-works-design-180.png',
-  './assets/icons/min-works-design-192.png',
-  './assets/icons/min-works-design-512.png',
-  './assets/icons/min-works-design-maskable-512.png',
+  './assets/icons/min-works-badge-96.png',
+  './assets/icons/min-works-building-180.png',
+  './assets/icons/min-works-building-192.png',
+  './assets/icons/min-works-building-512.png',
+  './assets/icons/min-works-building-maskable-512.png',
   './fonts.css?v=polish118',
   './ui-polish.css?v=polish118',
   './frame-autoheight.js?v=sched119',
@@ -81,21 +82,21 @@ const OPTIONAL = [
   './vendor-directory.html?v=v134',
   './vendor-directory.js?v=region106',
   './schedule-tool.html?v=v134',
-  './plus-icon-design-180.png',
-  './plus-icon-design-192.png',
-  './plus-icon-design-512.png',
-  './plus-icon-design-maskable-512.png',
+  './plus-icon-building-180.png',
+  './plus-icon-building-192.png',
+  './plus-icon-building-512.png',
+  './plus-icon-building-maskable-512.png',
   './assets/share-min-works.png',
   './assets/share-min-works-plus.png',
   './reader.html',
   './reader.js?v=v134',
   './reader.css?v=v134',
-  './reader.webmanifest?v=v137',
-  './plus-auth.js?v=mobile115',
+  './reader.webmanifest?v=v138',
+  './plus-auth.js?v=v138',
   './plus-auth.css?v=v136',
   './plus-opening.js?v=v136',
   './plus-theme.css?v=v137',
-  './plus-icon-design.svg',
+  './plus-icon-building.svg',
   './document-forms.html?v=v134',
   './document-forms.js?v=v134',
   './document-forms.css?v=v134',
@@ -148,7 +149,7 @@ async function networkFirst(request, isPage) {
   const cached = await caches.match(request, {ignoreSearch:isPage});
   if (cached) return cached;
   if (isPage) {
-    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v137');
+    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v138');
     if (page) return page;
   }
   return network; // 저장본도 없으면 늦더라도 인터넷 응답을 기다립니다.

@@ -1,3 +1,8 @@
+MIN WORKS v138 - 새 건물 로고 앱 아이콘 (2026-12-22)
+- 본판 흰 바탕(min-works-building-*), 플러스 검정 바탕(plus-icon-building-*). 파일 이름을 바꿔 크롬이 새 아이콘으로 알아보게 함. 예전 파일은 이미 설치된 기기를 위해 남겨 둠
+- 알림 상단바용 단색 아이콘 추가(min-works-badge-96.png)
+- 버전: 바뀐 파일 ?v=v138, sw.js CACHE min-works-v138-icon, 플러스 CACHE min-works-plus-standalone-v138
+
 MIN WORKS v137 - 플러스 새 디자인, 회사 일정 2주 보기, 글씨 단계 조정 (2026-12-22)
 - 플러스: plus-theme.css 추가(본판과 같은 글꼴·색·네모 칸·로고), 작은 글씨 13px 이상, 스크롤 막대도 같은 모양(PC)
 - 홈 회사 일정: 날짜 위·내용 아래, 오늘부터 2주씩 넘겨 보기, 8건 제한 삭제

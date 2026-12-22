@@ -8,16 +8,16 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#f5f6f8",
+  "background_color": "#ffffff",
   "theme_color": "#f5f6f8",
   "categories": ["business", "productivity"],
   "icons": [
-    {"src": "assets/icons/min-works-design-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "assets/icons/min-works-design-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "assets/icons/min-works-design-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "assets/icons/min-works-building-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icons/min-works-building-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "assets/icons/min-works-building-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "shortcuts": [
-    {"name": "공사일보", "short_name": "일보", "url": "./#daily", "icons": [{"src": "assets/icons/min-works-design-192.png", "sizes": "192x192"}]},
-    {"name": "현장", "short_name": "현장", "url": "./#sites", "icons": [{"src": "assets/icons/min-works-design-192.png", "sizes": "192x192"}]}
+    {"name": "공사일보", "short_name": "일보", "url": "./#daily", "icons": [{"src": "assets/icons/min-works-building-192.png", "sizes": "192x192"}]},
+    {"name": "현장", "short_name": "현장", "url": "./#sites", "icons": [{"src": "assets/icons/min-works-building-192.png", "sizes": "192x192"}]}
   ]
 }
