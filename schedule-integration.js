@@ -19,9 +19,10 @@
       const nav = document.querySelector('.mobile-nav');
       const navHeight = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect().height : 0;
       const top = frame.getBoundingClientRect().top + window.scrollY;
-      frame.style.height = Math.max(480, Math.round(window.innerHeight - top - navHeight - 16)) + 'px';
+      frame.style.height = Math.max(Math.round(480 / (frame.currentCSSZoom || 1)), Math.round((window.innerHeight - top - navHeight - 16) / (frame.currentCSSZoom || 1))) + 'px';
     }
     window.addEventListener('resize', () => requestAnimationFrame(fitFrame));
+    window.addEventListener('minworks:settings-changed', () => requestAnimationFrame(fitFrame));
     new MutationObserver(() => {
       if (panel.hidden) document.querySelectorAll('[data-schedule-open]').forEach(b => b.classList.remove('selected'));
     }).observe(panel, {attributes:true, attributeFilter:['hidden']});
@@ -34,7 +35,7 @@
       document.querySelector('.nav-parent[data-view="documents"]')?.setAttribute('aria-expanded', 'true');
       document.querySelectorAll('[data-safety-doc]').forEach(b => b.classList.remove('selected'));
       document.querySelectorAll('[data-schedule-open]').forEach(b => b.classList.add('selected'));
-      if (!frame.getAttribute('src')) frame.src = 'schedule-tool.html?v=sched119';
+      if (!frame.getAttribute('src')) frame.src = 'schedule-tool.html?v=v134';
       requestAnimationFrame(fitFrame);
     }
     const nav = document.querySelector('.safety-primary-nav [data-safety-doc="tbm-minutes"]');

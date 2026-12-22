@@ -16,18 +16,6 @@
       localStorage.setItem(openingPreferenceKey, String(openingToggle.checked));
     });
   }
-  const splashWord = document.querySelector('.mw-splash-word');
-  if (splashWord) {
-    const letters = [...splashWord.textContent];
-    splashWord.textContent = '';
-    letters.forEach((letter, index) => {
-      const span = document.createElement('span');
-      span.textContent = letter === ' ' ? '\u00a0' : letter;
-      span.style.setProperty('--letter-index', index);
-      span.setAttribute('aria-hidden', 'true');
-      splashWord.appendChild(span);
-    });
-  }
   let splashFinished = false;
   const finishSplash = () => {
     if (!splash || splashFinished) return;
@@ -38,8 +26,8 @@
   if (!openingEnabled || document.documentElement.dataset.skipOpening === 'true' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     splash?.remove();
   } else {
-    const start = performance.now();
-    const afterLoad = () => window.setTimeout(finishSplash, Math.max(0, 2800 - (performance.now() - start)));
+    // 오프닝은 페이지가 열린 순간 시작하므로, 회사 자료를 기다린 시간도 포함해서 잽니다.
+    const afterLoad = () => window.setTimeout(finishSplash, Math.max(0, 2300 - performance.now()));
     if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad, { once: true });
     window.setTimeout(finishSplash, 4800);

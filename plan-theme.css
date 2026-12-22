@@ -1,0 +1,125 @@
+/* 모든 탭 공통: 홈과 같은 흑백 스타일(home-board.css의 글꼴·색 변수를 씁니다). 색·모서리는 각 화면 CSS에 직접 들어 있습니다. */
+@media screen{
+html body.ui-v54{background:#f9fafb!important;color:var(--plan-ink)}
+body.ui-v54::before,body.ui-v54::after,body.ui-v54 main::before,body.ui-v54 main::after{display:none!important}
+html body.ui-v54:not(.mw-compact) main{max-width:none!important}
+/* 제목 */
+html body.ui-v54 main .topbar h1#pageTitle{font-family:"MW Plan"!important;font-weight:400!important;letter-spacing:-1.6px!important;color:var(--plan-ink)!important}
+html body.ui-v54:not(.mw-compact) main .topbar h1#pageTitle{font-size:38px!important;line-height:1.25!important}
+html body.ui-v54.mw-compact main .topbar h1#pageTitle{font-size:24px!important}
+html body.ui-v54 main .view :is(h2,h3):not(.sheet *,.paper *,#safetyEditor *){font-family:"MW Plan"!important;font-weight:400!important;letter-spacing:-.04em!important;color:var(--plan-ink)}
+html body.ui-v54 main .eyebrow,html body.ui-v54 .help-hero .eyebrow{font:14px/1.5 "MW Plan Num","MW Plan"!important;letter-spacing:1.6px!important;color:#6f7479!important}
+/* 버튼: 글자 버튼은 굵지 않게 */
+html body.ui-v54 main :is(button,select,b,strong,label,th,summary):not(.sheet *,.paper *,#safetyEditor *,.material-symbols-rounded){font-weight:500!important}
+html body.ui-v54 main :is(.mw-push-button,.viewer-pdf-button,#deleteReport,#editOwnReport){border-radius:0!important}
+html body.ui-v54 .view-switch,html body.ui-v54 .view-switch *{border-radius:0!important}
+html body.ui-v54{--navy:#16181a;--navy2:#16181a}
+html body.ui-v54 main .topbar :is(.eyebrow,.greeting-wrap .eyebrow){color:var(--plan-sub)!important}
+/* 큰 칸은 홈 카드처럼 위에 검은 선 */
+html body.ui-v54 main .view:not(#dashboardView) :is(.site-table,.daily-detail,.app-install-settings,.settings-panel,.qa-board-section,.patch-panel,.letter-compose,.letter-result,.vendor-panel,.help-hero){border-top:2px solid var(--plan-ink)!important}
+html body.ui-v54 .help-hero{background:#fff!important;box-shadow:none!important}
+html body.ui-v54 main .view .inline-progress{background:#d8dbde!important}html body.ui-v54 main .view .inline-progress>i{background:var(--plan-ink)!important}
+/* 선택한 일보 */
+html body.ui-v54 .completed-reports>.report-card.selected,html body.ui-v54 .completed-reports>.report-card[aria-current],html body.ui-v54 .completed-reports>.report-card.active{background:#eceeef!important;border-color:var(--plan-ink)!important;box-shadow:inset 4px 0 0 var(--plan-ink)!important}
+/* 좁은 표에서 버튼 글자가 세로로 갈라지지 않게 */
+html body.ui-v54 main .site-table-row button{white-space:nowrap!important}
+html body.ui-v54 main .safety-library h3{font-size:17px!important}
+/* 입력 창·메뉴 */
+html body.ui-v54>:is(.modal,.issue-form-modal,.progress-modal,.money-form-modal,.calendar-event-modal,.export-modal,.retention-modal,.delete-confirm-modal,.report-download-modal,.mobile-all-menu,.site-sheet,.install-guide,.issue-peek,.photo-source-sheet,.report-viewer,dialog) :is(h2,h3){font-family:"MW Plan"!important;font-weight:400!important;letter-spacing:-.04em!important}
+html body.ui-v54>:is(.modal,.issue-form-modal,.progress-modal,.money-form-modal,.calendar-event-modal,.export-modal,.retention-modal,.delete-confirm-modal,.report-download-modal,.mobile-all-menu,.site-sheet,.install-guide,.issue-peek,.photo-source-sheet,.report-viewer,dialog) :is(button,b,strong,label,legend,th,summary):not(.material-symbols-rounded){font-weight:500!important}
+html body.ui-v54>:is(.modal,.issue-form-modal,.progress-modal,.money-form-modal,.calendar-event-modal,.export-modal,.retention-modal,.delete-confirm-modal,.report-download-modal,.site-sheet,.install-guide,.issue-peek) .eyebrow{font:14px/1.5 "MW Plan Num","MW Plan"!important;letter-spacing:1.6px!important;color:#6f7479!important}
+html body.ui-v54 .help-hero{background:#fff!important}
+/* 알림·계정 창(플러스와 같이 쓰는 CSS라 본판에서만 덮어씁니다) */
+.mw-push-button{border:1px solid #dedfe1;border-radius:0;color:#3d3f40}
+.mw-push-settings{border:1px solid #e1e3e4;border-radius:0}
+.mw-push-settings p{color:#808183}
+dialog.mw-push-dialog{border:1px solid #e4e5e7;border-radius:0;color:#252627;box-shadow:0 20px 80px #181a1b33}
+dialog.mw-push-dialog::backdrop{background:#21222466}
+.mw-push-dialog header small{color:#047835}
+.mw-push-dialog header button{background:#f2f3f5}
+.mw-push-description{color:#7e7f81}
+.mw-push-state{border-radius:0;background:#f3f5f6;color:#047835}
+.mw-push-label select{border:1px solid #dfe0e2;border-radius:0}
+.mw-push-sites{border:1px solid #e4e6e7;border-radius:0}
+.mw-push-sites input{accent-color:#047835}
+.mw-push-explain{color:#888a8b}
+.mw-push-status{color:#757678}
+.mw-push-actions button{border-radius:0;border:1px solid #e1e2e4;background:#f8fafb;color:#464749}
+.mw-push-actions [data-enable]{background:#28292b;border-color:#28292b}
+#mwPushToast{border-radius:0;background:#2d2e30;box-shadow:0 8px 28px #22242533}
+.employee-account-dialog{border:1px solid #e2e3e5;border-radius:0;color:#252628;box-shadow:0 24px 80px #20222333}
+.employee-account-dialog::backdrop{background:#1e1f21b3}
+.employee-account-dialog header small{color:#047835}
+.employee-account-dialog button{border:1px solid #e2e3e5;border-radius:0}
+.employee-account-dialog input{border:1px solid #dddedf;border-radius:0}
+.employee-account-dialog input:focus{outline:2px solid #047835}
+.employee-account-dialog .employee-account-primary{background:#292a2b;border-color:#292a2b}
+.employee-login-number{background:#f3f5f6;border:1px solid #e2e3e5;border-radius:0}
+.employee-login-number span,.employee-login-number small,.employee-account-note{color:#717274}
+.employee-account-success{background:#f3f4f6;border-radius:0}
+/* 문서 목록·안내 칸의 아이콘은 검정 */
+html body.ui-v54 main .view :is(.document-icon,.guide-icon,.settings-panel header) .material-symbols-rounded{color:var(--plan-ink)!important}
+html body.ui-v54 main #dailyListScreen button{border-radius:0!important}
+/* 알림·계정 창 글씨 크기 */
+.mw-push-button{font-size:14.5px}
+.mw-push-settings p{font-size:14px}
+.mw-push-dialog header small{font-size:13px}
+.mw-push-description{font-size:14.5px}
+.mw-push-state{font-size:14.5px}
+.mw-push-label{font-size:14.5px}
+.mw-push-sites label{font-size:14.5px}
+.mw-push-explain{font-size:13px}
+.mw-push-status{font-size:14px}
+.mw-push-actions button{font-size:14.5px}
+#mwPushToast a{font-size:15.5px}
+.employee-account-dialog{font:16px/1.6 Pretendard,system-ui,sans-serif}
+.employee-account-dialog header small{font-size:13px}
+.employee-account-dialog label{font-size:14.5px}
+.employee-login-number span,.employee-login-number small,.employee-account-note{font-size:14px}
+.employee-account-status{font-size:14.5px}
+}
+
+/* 안전관리비 4장: 화면과 출력 (칸·계산은 그대로, 색·글씨·줄 높이만) */
+#safetyEditor.safety-cost-editor .sc-section-title,#safetyEditor.safety-cost-editor .sc-detail-title{border-color:#16181a}
+#safetyEditor.safety-cost-editor .sc-section-title{border-left:0;border-top:2px solid #16181a;padding:9px 0 0;font-weight:600}
+#safetyEditor.safety-cost-editor .sc-page-head h3{font-family:"MW Plan",Pretendard,sans-serif;font-weight:400;letter-spacing:-.03em}
+#safetyEditor.safety-cost-editor :is(th,.sc-field>span){font-weight:500}
+@media print{
+  html:has(body.safety-cost-print),body.safety-cost-print,body.safety-cost-print :is(.app-shell,main,#documentsView){background:#fff!important;background-image:none!important}
+  body.safety-cost-print::before,body.safety-cost-print::after{display:none!important}
+  /* 비어 있는 칸의 화면용 안내 글·달력·화살표는 종이에 찍지 않는다 */
+  #safetyEditor.safety-cost-editor .sc-attach:not(.has-image) .sc-attach-label *,#safetyEditor.safety-cost-editor .sc-photo-toolbar{visibility:hidden}
+  #safetyEditor.safety-cost-editor .sc-attach:not(.has-image) .sc-attach-label{color:transparent!important}
+  #safetyEditor.safety-cost-editor .sc-attach{border-style:solid!important;background:#fff!important}
+  #safetyEditor.safety-cost-editor ::placeholder{color:transparent!important}
+  #safetyEditor.safety-cost-editor ::-webkit-calendar-picker-indicator{display:none!important}
+  #safetyEditor.safety-cost-editor select{appearance:none!important;background-image:none!important}
+  #safetyEditor.safety-cost-editor textarea{resize:none!important;border:0!important}
+  #safetyEditor.safety-cost-editor .sc-page-head{border-top:2px solid #16181a;border-bottom:1px solid #a4a9ae;padding:2.5mm 0 2mm;align-items:center}
+  #safetyEditor.safety-cost-editor .sc-page-head h3{font-size:22px}
+  #safetyEditor.safety-cost-editor .sc-page-head span{font-size:11px}
+  #safetyEditor.safety-cost-editor .sc-section{margin:1.4mm 0}
+  #safetyEditor.safety-cost-editor .sc-section-title{font-size:12px;border:0;padding:0;margin:0 0 1mm}
+  #safetyEditor.safety-cost-editor .sc-field{grid-template-columns:25mm minmax(0,1fr)}
+  #safetyEditor.safety-cost-editor .sc-field>span{font-size:11px;letter-spacing:-.03em}
+  #safetyEditor.safety-cost-editor .sc-field :is(input,select){font-size:11.5px}
+  #safetyEditor.safety-cost-editor .sc-period-title,#safetyEditor.safety-cost-editor .sc-period-row>span,#safetyEditor.safety-cost-editor .sc-period-row input{font-size:10.5px}
+  #safetyEditor.safety-cost-editor .sc-cost-table{border-top:1.5px solid #16181a}
+  #safetyEditor.safety-cost-editor .sc-cost-table :is(th,td){font-size:11px;height:6mm;padding:.6mm 1mm}
+  #safetyEditor.safety-cost-editor .sc-cost-table input{font-size:11px}
+  #safetyEditor.safety-cost-editor .sc-detail-title{font-size:10px;border-bottom-color:#16181a}
+  #safetyEditor.safety-cost-editor .sc-detail-title b{font-size:11px;font-weight:600}#safetyEditor.safety-cost-editor .sc-detail-title span{font-size:10px}
+  #safetyEditor.safety-cost-editor .sc-detail-table :is(th,td){font-size:8.6px;padding:.3mm .5mm}#safetyEditor.safety-cost-editor .sc-detail-table input{font-size:9px}
+  /* 줄이 많지 않으면(한 항목 4줄까지) 더 크게, 많으면 한 장에 다 들어가게 원래 줄 높이 */
+  #safetyEditor.safety-cost-editor .sc-detail-columns:not(:has(tbody tr:nth-child(5))) :is(th,td){font-size:10px;height:5.8mm}
+  #safetyEditor.safety-cost-editor .sc-detail-columns:not(:has(tbody tr:nth-child(5))) input{font-size:10.5px}
+  #safetyEditor.safety-cost-editor .sc-evidence-head h4{font-size:12px}
+  #safetyEditor.safety-cost-editor .sc-photo-toolbar>*{display:none!important}
+  #safetyEditor.safety-cost-editor .table-wrap{overflow:visible!important}
+  #safetyEditor.safety-cost-editor .sc-cost-table{border-bottom:1px solid #a4a9ae}
+  #safetyEditor.safety-cost-editor .sc-detail-columns{zoom:var(--sc-fit,1)}
+  #safetyEditor.safety-cost-editor .sc-photo-grid .sc-photo-desc span{font-size:10.5px}#safetyEditor.safety-cost-editor .sc-photo-grid .sc-photo-desc textarea{font-size:11px;height:11mm}
+}
+
+/* 예전 남색 글자·버튼 → 검정 */
+:root{--mw-ink:#16181a;--mw-ink-soft:#4b4f54;--mw-muted:#686d73}

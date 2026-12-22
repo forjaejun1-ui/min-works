@@ -191,6 +191,11 @@ function processRows(processes){
     return `<button type="button" class="process-row" aria-expanded="false" aria-label="${esc(`${process.name||'미등록'}, ${process.work||'작업내용 없음'}, 금일 ${number(process.today)??0}명, 누계 ${cumulative===null?'미입력':cumulative+'명'}`)}"><b>${esc(process.name||'미등록')}</b><span class="process-work">${esc(process.work||'작업내용 없음')}</span><strong>${number(process.today)??0}<small>명</small></strong><strong class="cumulative">${cumulative===null?'—':cumulative+'<small>명</small>'}</strong></button>`;
   }).join('');
 }
+// 본판은 '내일 할 일'을 특이사항 안에 표시를 달아 저장하므로 여기서 두 줄로 나눠 보여 줍니다.
+function noteRows(text){
+  const [note,...next]=String(text||'').split(/\n?\[내일 할 일\]\s*/);
+  return [['특이사항',note.trim()],['내일 할 일',next.join(' ').trim()]].filter(([,value])=>value).map(([label,value])=>`<p class="report-note"><b>${label}</b> ${esc(value)}</p>`).join('');
+}
 function draw(direction=0){
   const report=current();pager();
   if(!report){$('#reports').innerHTML='<div class="empty"><b>조건에 맞는 일보가 없어요</b><span>기간이나 현장을 바꿔 조회해 보세요.</span></div>';return}
@@ -200,7 +205,7 @@ function draw(direction=0){
   $('#reports').innerHTML=`<article class="report ${direction>0?'slide-next':direction<0?'slide-prev':''}" aria-label="${esc(report.site)} 공사일보">
     <div class="report-top"><div><span class="report-kicker ${groups.length>1?'swipe-guide':''}">${groups.length>1?'← 좌우로 스와이프해 다른 현장 보기 →':'DAILY REPORT'}</span><h2>${esc(report.site)}</h2></div><time>${esc(report.time||'')}</time></div>
     <div class="site-progress"><div><span>공정률</span><b>${progress}%</b><span class="today-total">금일 총인원 <strong>${number(report.totalPeople)??0}명</strong></span></div><div class="progress" role="progressbar" aria-label="현장 공정률" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${progress}%"></i></div></div>
-    <div class="process-list" aria-label="공정별 작업내용과 인원"><div class="process-head"><span>공정</span><span>작업내용</span><span>금일</span><span>누계</span></div>${processRows(report.processes)}${report.note?`<p class="report-note"><b>특이사항</b> ${esc(report.note)}</p>`:''}</div>
+    <div class="process-list" aria-label="공정별 작업내용과 인원"><div class="process-head"><span>공정</span><span>작업내용</span><span>금일</span><span>누계</span></div>${processRows(report.processes)}${noteRows(report.note)}</div>
     <div class="photos" aria-label="현장사진">${photos.slice(0,3).map((photo,index)=>`<button class="is-loading" data-photo="${index}" aria-label="${esc(report.site)} 사진 ${index+1} 보기"><img draggable="false" loading="${index?'lazy':'eager'}" decoding="async" ${index?'':'fetchpriority="high"'} data-source="${esc(safePhoto(photo.src))}" alt="현장사진 ${index+1}">${index===2&&photos.length>3?`<em>+${photos.length-2}</em>`:''}</button>`).join('')||'<small>등록된 사진 없음</small>'}</div>
     <div class="meta"><span>${esc(report.author||'작성자 미등록')}</span><span>작업일 ${esc(report.workDate||report.reportDate||'—')}</span></div>
     ${group.reports.length>1?`<div class="report-bottom"><select id="reportSelect" aria-label="이 현장의 일보 선택">${group.reports.map((item,index)=>`<option value="${index}" ${index===reportIndex?'selected':''}>${esc([item.workDate||item.reportDate,item.author,item.time].filter(Boolean).join(' · ')||`${index+1}번째 일보`)}</option>`).join('')}</select></div>`:''}

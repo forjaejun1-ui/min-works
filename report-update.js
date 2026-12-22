@@ -44,6 +44,11 @@
       if(processes.length)card.dataset.totalPeople=String(processes.reduce((s,p)=>s+p.today,0));
     });
   }
+  /* 내일 할 일: 서버가 받는 특이사항(note) 안에 표시를 달아 함께 저장합니다. */
+  const NEXT_MARK='[내일 할 일]';
+  const splitNote=value=>{const text=String(value||''),at=text.indexOf(NEXT_MARK);return at<0?[text,'']:[text.slice(0,at).trim(),text.slice(at+NEXT_MARK.length).trim()];};
+  const readNote=()=>{const note=form.querySelector('textarea').value.trim(),next=$('#dailyNext').value.trim();return [note,next&&NEXT_MARK+' '+next].filter(Boolean).join('\n');};
+  const fillNote=value=>{const [note,next]=splitNote(value);form.querySelector('textarea').value=note;$('#dailyNext').value=next;};
   function renderViewer(card) {
     recalculate();
     $('#viewerSite').textContent=card.dataset.site;
@@ -52,7 +57,7 @@
     $('#viewerTotalPeople').textContent=(card.dataset.totalPeople||'0')+'명';
     $('#reportViewer table thead').innerHTML='<tr><th>공정</th><th>금일인원</th><th>누계인원</th><th>작업내용</th></tr>';
     $('#reportViewer table tbody').innerHTML=entries(card).map(p=>`<tr><td>${esc(p.name)}</td><td>${p.today}명</td><td>${p.cumulative}명</td><td>${esc(p.work)||'—'}</td></tr>`).join('')||'<tr><td colspan="4">저장된 공정 정보가 없습니다.</td></tr>';
-    $('#reportViewer .viewer-note p').textContent=card.dataset.note||'등록된 특이사항이 없습니다.';
+    const [note,next]=splitNote(card.dataset.note);$('#reportViewer .viewer-note p').textContent=note||'등록된 특이사항이 없습니다.';$('#viewerNext').hidden=!next;$('#viewerNext p').textContent=next;
     $('#editOwnReport').classList.toggle('visible',canDeleteReport(card));
     $('#editOwnReport').innerHTML='<span class="material-symbols-rounded">edit</span>일보 수정';
     $('#reportViewer .read-only-mark').textContent='작성자 또는 관리자 수정 가능';
@@ -340,7 +345,7 @@
       showSaveProgress('사진 준비 중',5);
       const photos=await photoData();
       showSaveProgress('일보 확인 중',10);
-      card.className='report-card';card.type='button';card.dataset.site=site;card.dataset.reportDate=date;card.dataset.note=form.querySelector('textarea').value.trim();
+      card.className='report-card';card.type='button';card.dataset.site=site;card.dataset.reportDate=date;card.dataset.note=readNote();
       if(isNew){card.dataset.author=currentUser||'관리자';card.dataset.authorTitle=currentUserTitle();card.dataset.createdAt=submitting.createdAt;card.dataset.recordId=submitting.id;}
       card.dataset.updatedAt=new Date().toISOString();card.dataset.checks='[]';
       const author=card.dataset.authorTitle||card.querySelector('.report-author b')?.textContent||card.dataset.author;
@@ -414,7 +419,7 @@
     active.savedAt=Math.max(Date.now(),(active.savedAt||0)+1);
     const {replaces,...fields}=active;
     return {...fields,site:form.querySelector('select').value,date:form.querySelector('[type=date]').value,
-      note:form.querySelector('textarea').value,processes:readRows(true),editId:editing?.dataset.recordId||null,
+      note:readNote(),processes:readRows(true),editId:editing?.dataset.recordId||null,
       photoKeys:[...draftPhotos.keys()]};
   }
   function autoSaveEnabled(){
@@ -554,7 +559,7 @@
       if(active)active.replaces=previous?.id;
       $('#reportViewer').classList.remove('show');showView('daily');openDailyEditor();
       form.querySelector('select').value=card.dataset.site;form.querySelector('[type=date]').value=card.dataset.reportDate;
-      form.querySelector('textarea').value=card.dataset.note||'';fillRows(entries(card));
+      fillNote(card.dataset.note);fillRows(entries(card));
       const photos=await importLegacyPhotos(reportPhotos(card));applyPhotoRecords(photos);
       dirty=true;
       if(await saveDraft({attachments:photos,allowRestore:true})&&legacy)removeLegacyDraft();
@@ -571,7 +576,7 @@
       editing=fields.editId?cards().find(card=>card.dataset.recordId===fields.editId&&canDeleteReport(card))||null:null;
       draft=saved.draft||{account:accountKey(),id:fields.id||crypto.randomUUID(),createdAt:fields.createdAt,started:!!fields.started};
       form.querySelector('select').value=fields.site||form.querySelector('select').value;
-      form.querySelector('[type=date]').value=fields.date||today();form.querySelector('textarea').value=fields.note||'';
+      form.querySelector('[type=date]').value=fields.date||today();fillNote(fields.note);
       if(fields.values){
         const legacyRows=fields.values.filter(item=>item.name==='세부 작업내용').length||5;
         resizeProcessRows(legacyRows);

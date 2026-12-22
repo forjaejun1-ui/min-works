@@ -25,14 +25,14 @@
     // 다른 화면에 다녀오면 가장 최근 일보부터 보여 줍니다.
     if(!view.classList.contains('active'))selectedId='';
     const listOpen=view.classList.contains('active')&&!list.hidden;
-    const split=listOpen&&main.getBoundingClientRect().width>=WIDE;
+    const split=listOpen&&main.getBoundingClientRect().width>=WIDE*Math.max(1,Math.round((main.currentCSSZoom||1)*100)/110);
     document.body.classList.toggle('daily-split',split);
     if(split&&!docked()){
       viewer.classList.add('docked');detail.append(viewer);
     }else if(!split&&docked()){
       viewer.classList.remove('docked','show');home.after(viewer);
     }
-    if(split){document.body.style.setProperty('--daily-bar',list.offsetWidth-list.clientWidth+'px');document.body.style.setProperty('--daily-gap',getComputedStyle(main).paddingBottom);document.body.style.setProperty('--daily-top',Math.round(view.getBoundingClientRect().top+window.scrollY)+'px');}
+    if(split){document.body.style.setProperty('--daily-bar',list.offsetWidth-list.clientWidth+'px');document.body.style.setProperty('--daily-gap',getComputedStyle(main).paddingBottom);document.body.style.setProperty('--daily-top',Math.round((view.getBoundingClientRect().top+window.scrollY)/(view.currentCSSZoom||1))+'px');}
   }
   function choose(){
     if(!docked())return;
@@ -44,7 +44,7 @@
   function selected(card){
     selectedId=recordId(card,'reports');
     const id=selectedId.replace(/[\\"]/g,'\\$&').replace(/\s/g,' ');
-    mark.textContent=`body.ui-v54.daily-split #dailyListScreen .report-card[data-record-id="${id}"]{background:#eef7dc!important;box-shadow:inset 5px 0 0 #a5e02b!important}`;
+    mark.textContent=`body.ui-v54.daily-split #dailyListScreen .report-card[data-record-id="${id}"]{background:#eceeef!important;box-shadow:inset 4px 0 0 #16181a!important}`;
     const until=card.dataset.reportDate||'';
     total.lastChild.textContent=cards().filter(item=>item.dataset.site===card.dataset.site&&(item.dataset.reportDate||'')<=until).reduce((sum,item)=>sum+(Number(item.dataset.totalPeople)||0),0)+'명';
     if(docked())detail.scrollTop=0;

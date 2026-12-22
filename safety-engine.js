@@ -1395,9 +1395,19 @@ function exportJson(){
 root.querySelector('[data-safety-id="excelBtn"]').addEventListener('click',()=>downloadStaticOutput('excel'));
 root.querySelector('[data-safety-id="pdfBtn"]').addEventListener('click',()=>downloadStaticOutput('pdf'));
 root.querySelector('[data-safety-id="exportBtn"]').addEventListener('click',exportJson);
+// 항목별 내역의 줄이 많으면 아래가 잘리지 않게, 줄 수에 맞춰 표를 줄여 A4 한 장에 다 넣는다.
+function fitSafetyCostRows(){
+  const columns=paper.querySelector('.sc-detail-columns');if(!columns)return;
+  const counts=[...columns.querySelectorAll('.sc-detail-group tbody')].map(body=>body.rows.length-1);
+  let total=0;for(let i=0;i<counts.length;i+=2)total+=Math.max(counts[i],counts[i+1]||0);
+  // 네 단 합계 20줄까지는 그대로 들어간다(한 줄 약 18px, 20줄일 때 표 높이 약 616px).
+  const fit=total>20?608/(616+(total-20)*19):1;
+  columns.style.setProperty('--sc-fit',fit.toFixed(4));
+}
 function printSafetyCost(printAll=false){
   const classes=['printing-safety','safety-cost-print'];
   if(printAll) classes.push('safety-cost-print-all');
+  fitSafetyCostRows();
   document.body.classList.add(...classes);
   const cleanup=()=>document.body.classList.remove('printing-safety','safety-cost-print','safety-cost-print-all');
   window.addEventListener('afterprint',cleanup,{once:true});
@@ -1430,7 +1440,7 @@ render=function(){
  root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor');
  const editable=formIds.includes(currentId);
  root.querySelector('[data-safety-id="pageTitle"]').textContent=DOC_MAP[currentId].title;
- paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=field109" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=field109" style="display:block;width:100%;height:1140px;border:0"></iframe>';
+ paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=v134" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=v134" style="display:block;width:100%;height:1140px;border:0"></iframe>';
  ['saveBtn','newBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=!editable);
  ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
  root.querySelector('[data-safety-id="printBtn"]').hidden=false;
@@ -1442,7 +1452,7 @@ render=function(){
  if(currentId==='new-hire-training'){
  root.classList.remove('risk-tool-editor','tbm-tool-editor');
  root.querySelector('[data-safety-id="pageTitle"]').textContent='신규채용자 교육';
- paper.innerHTML='<iframe title="신규채용자 교육 출력 양식" src="new-hire-print.html?v=field109" style="display:block;width:100%;height:1120px;border:0"></iframe>';
+ paper.innerHTML='<iframe title="신규채용자 교육 출력 양식" src="new-hire-print.html?v=v134" style="display:block;width:100%;height:1120px;border:0"></iframe>';
  ['saveBtn','newBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
  root.querySelector('[data-safety-id="printBtn"]').hidden=false;
  root.querySelector('[data-safety-id="mode"]').textContent='현장 담당자 입력 · A4 인쇄';
@@ -1451,7 +1461,7 @@ render=function(){
 
  if(currentId==='risk-assessment'){
   root.classList.add('risk-tool-editor');root.classList.remove('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='위험성평가표';
-  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=field109" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v134" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['saveBtn','newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='위험성평가표 · 자동 임시저장';
@@ -1461,14 +1471,14 @@ render=function(){
  if(currentId==='photo-ledger-pro-v1'){
   root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor','document-form-editor');
   root.querySelector('[data-safety-id="pageTitle"]').textContent='사진대지 작성';
-  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=print126" style="display:block;width:100%;height:1900px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=v134" style="display:block;width:100%;height:1900px;border:0"></iframe>';
   ['saveBtn','newBtn','printBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='사진 등록 · 사진대지 편집 · PDF 출력';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;
  }
  if(currentId==='tbm-minutes'){
   root.classList.add('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='TBM 일지';
-  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=sign122" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=v134" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['saveBtn','newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='TBM 회의록 · 자동 임시저장';

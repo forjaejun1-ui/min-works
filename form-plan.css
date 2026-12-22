@@ -1,0 +1,130 @@
+/* 서류 공통 디자인(신년계획 톤): 흰 바탕, 검은 얇은 선, 넓고 가는 제목, 초록은 로고와 번호에만.
+   각 서류의 맨 마지막 스타일로 불러온다. 내용·칸 구성·저장 기능은 바꾸지 않는다. */
+@font-face{font-family:"MW Plan";src:url(assets/fonts/Chulseokbu-L.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Pretendard;src:url(assets/fonts/Pretendard-KR-subset.woff2) format("woff2");font-weight:45 920;font-display:swap}
+:root{--fp-ink:#16181a;--fp-sub:#5f6469;--fp-line:#a4a9ae;--fp-soft:#f1f2f3;--fp-green:#047835;--fp-font:Pretendard,-apple-system,"Segoe UI","Noto Sans KR","Malgun Gothic",sans-serif}
+
+/* 1) 교육·서약·보호구·MSDS·허가서 */
+.sheet>header{position:relative;border-top:2px solid var(--fp-ink)!important;border-bottom:1px solid var(--fp-line)!important;padding:13px 78px 11px 0!important}
+/* 회사 로고는 원본 그림 그대로 쓴다. 다시 그리거나 색을 바꾸지 않는다. */
+.sheet>header::after{content:"";position:absolute;right:2px;top:50%;width:65px;height:38px;translate:0 -50%;background:url(assets/min-communication-logo.png) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheet>header h1{font:400 27px/1.2 "MW Plan",var(--fp-font);letter-spacing:-.045em;color:var(--fp-ink);margin:0 0 4px}
+.sheet>header p{font-size:11.5px;color:var(--fp-sub)}
+body:has(>.sheet>header),#form{font-family:var(--fp-font)!important;color:var(--fp-ink)}
+.sheet:has(>header) h2,.sheet .section-title:not(td){font-family:var(--fp-font);font-weight:600;font-size:13px;color:var(--fp-ink)}
+.sheet:has(>header) table{border-top:1.5px solid var(--fp-ink)}
+.sheet:has(>header) th,.sheet:has(>header) td{border-color:var(--fp-line)}
+.sheet:has(>header) th{background:var(--fp-soft);font-weight:500;color:var(--fp-ink);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.sheet .training-context{border:1px solid var(--fp-line);border-width:0 0 1px;font-size:12.5px;padding:6px 2px}
+.sheet .section-title:not(td) b{color:var(--fp-green);font-size:12px}.sheet .section-title:not(td) small{font-size:10.5px;color:var(--fp-sub)}
+
+/* 신규채용자 교육 */
+.sheet:has(.pledges) table{font-size:12px}
+.sheet .education{font-size:11.3px;border:1px solid var(--fp-line);border-radius:0;gap:5px 13px;padding:8px 12px}
+.sheet .pledges{font-size:11.4px;line-height:1.55;border-color:var(--fp-line);padding:8px 14px 6px 28px}.sheet .pledges li{margin-bottom:3px}
+.sheet .hint{font-size:11px}.sheet .signbox{border-top:2px solid var(--fp-ink)}.sheet .signbox th{font-size:11.5px}
+.sheet .date-row strong{font-size:11.5px;color:var(--fp-ink);font-weight:600}.sheet>footer{font-size:10.5px;color:var(--fp-sub)}.sheet>footer strong{color:var(--fp-ink);font-weight:500}
+
+/* 안전 서약서 · 보호구 지급대장 */
+.sheet p.intro{font-size:13px}.sheet .rules{border-top:1.5px solid var(--fp-ink)}.sheet .rules li{font-size:13px;border-color:#d8dbde}
+.sheet .rules b{font-size:15px;font-weight:500;color:var(--fp-green)}.sheet .rules li b+*,.sheet .rules span b,.sheet .rules div b{font-size:inherit}
+.sheet .sign,.sheet .site{font-size:13px}.sheet .note{font-size:11.5px;color:var(--fp-sub)}
+.sheet .ppe th{font-size:11px;letter-spacing:-.03em;padding:3px 1px}.sheet .ppe td{font-size:12px}
+.sheet .safety-mark{border-top:1px solid var(--fp-line);color:var(--fp-ink)}.sheet .safety-mark b{font-weight:500;font-size:14px}.sheet .safety-mark small{font-size:10.5px;color:var(--fp-sub)}.sheet .safety-mark svg{color:var(--fp-green)}
+
+/* MSDS · 작업허가서 */
+#form .sheet table{font-size:11.2px}#form .sheet .checks select,#form .sheet .photo-box,#form .photo button,#form input[type=file]{font-size:11.2px}
+#form .sheet .notes,#form .sheet .footer,#form .sheet .source{font-size:10.4px;color:var(--fp-sub)}#form .sheet .notes{line-height:1.4}
+#form .sheet .footer{border-color:var(--fp-line)}#form .attendees th:first-child{font-size:10.4px}#form .signcell small{font-size:10.4px;color:var(--fp-sub)}
+#form .sheet .photo{border-color:var(--fp-line)}#form input:focus,#form textarea:focus,#form select:focus{outline:2px solid var(--fp-ink);background:#fff;border-radius:0}
+.guide,#notice,.preview-controls{font-size:13px!important}.preview-controls button{font-size:13px;border:1px solid #c9cdd1;border-radius:0;color:var(--fp-ink)}
+
+/* 2) TBM */
+.tbm{font-family:var(--fp-font)!important;color:var(--fp-ink);border-top:2px solid var(--fp-ink)}
+.sheet .tbm td,.sheet .tbm th{border-color:var(--fp-line)!important}
+.tbm .title{font:400 34px/1.2 "MW Plan",var(--fp-font)!important;letter-spacing:-.045em!important}
+.sheet .tbm .label,.sheet .tbm .attend-head{background:var(--fp-soft)!important;font-weight:500!important;color:var(--fp-ink)!important}
+.sheet .tbm .section-title,.sheet .tbm .attend-title,.sheet .tbm .remark-title{background:#fff!important;border-top:2px solid var(--fp-ink)!important;font-weight:600!important;color:var(--fp-ink)!important}
+.sheet .tbm .weather-display{font-weight:500}.tbm-item .work-title,.tbm-edit-label{font-weight:600!important;color:var(--fp-ink)!important}
+
+/* 3) 위험성평가 (원래 규칙이 여러 겹이라 :is(#fp,…)로 우선순위만 올림) */
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle),:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) :is(td,th,input,select,textarea,b,div,span){font-family:var(--fp-font)!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle){border:0!important;outline:0!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) :is(table,td,th){border-color:#8d9398!important;border-width:1px!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) table{border-top:2px solid var(--fp-ink)!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) table table{border-top:1px solid #8d9398!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) table.process-grid{border:0!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) table.process-grid table{border:1px solid #8d9398!important;border-top:2px solid var(--fp-ink)!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) table.process-grid table td{border:1px solid #8d9398!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) :is(.gray,.headbg,.h){background:var(--fp-soft)!important;color:var(--fp-ink)!important;font-weight:500!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) .cover-top td.title{font-family:"MW Plan",var(--fp-font)!important;font-weight:400!important;letter-spacing:-.03em!important;background:#fff!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) .process-title{font-family:"MW Plan",var(--fp-font)!important;font-weight:400!important}
+:is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) .pagewater{color:rgba(22,24,26,.08)!important}
+@media print{
+  :is(#fp,.process-sheet) .process-fit-wrap .proc .h{font-size:10.5px!important;letter-spacing:-.05em!important;padding:1px!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc :is(td.center.bold,.riskblock>b,.measure-fill-box>b){font-size:10.5px!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc :is(textarea,select,input,.common-value){font-size:10.5px!important;line-height:1.25!important;letter-spacing:-.02em!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc :is(td:first-child textarea,.what-field){font-size:10px!important;line-height:1.12!important;padding-top:0!important;padding-bottom:0!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc .how-print-text.how-density-sm{font-size:10.5px!important;line-height:1.2!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc .how-print-text.how-density-md{font-size:10px!important;line-height:1.18!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc .how-print-text.how-density-lg{font-size:9.5px!important;line-height:1.15!important}
+  :is(#fp,.process-sheet) .process-fit-wrap .proc .how-print-text:is(.how-density-xl,.how-density-xxl){font-size:9px!important;line-height:1.12!important}
+  :is(#fp,.sheet):is(.cover-sheet,.process-sheet,#page-middle) .sign{font-size:10.5px!important}
+}
+
+/* 4) 공정표 */
+.phead{border-bottom:0!important;border-top:2px solid var(--fp-ink);padding-top:4mm!important}
+.phead h1,.phead .pmeta b,.intro h1,.taskname strong,.print-task-label strong{font-weight:400!important}
+
+/* 5) 사진대지: 흰 표지, 검은 선, 초록은 작은 기둥 하나 */
+.print-page :is(.cover-top-line-svg,.cover-bottom-poly-svg,.cover-card-badge,.cover-card-sep,.cover-footer-slashes,.cover-footer-dot){display:none!important}
+.print-page.cover-page::before{content:"";position:absolute;left:22mm;right:22mm;top:20mm;border-top:.8mm solid var(--fp-ink);z-index:3}
+.print-page.orientation-portrait.cover-page::before{left:20mm;right:20mm;top:24mm}
+.print-page .cover-body{padding-top:32mm}.print-page.orientation-portrait .cover-body{padding-top:40mm}
+.print-page .cover-title-bar{background:var(--fp-green)!important;width:4mm;height:15mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.print-page .cover-title-text{font-family:"MW Plan",var(--fp-font)!important;font-weight:400!important;font-size:40pt;letter-spacing:-.015em;line-height:1.1;color:var(--fp-ink)}
+.print-page.orientation-portrait .cover-title-text{font-size:32pt}
+.print-page .cover-title-sub-bar{display:none}.print-page .cover-title-eng{margin:4mm 0 0 9mm;font-weight:500;letter-spacing:.22em;color:var(--fp-sub);font-size:10pt}
+.print-page .cover-card-container{width:100%!important;border:0;border-top:.5mm solid var(--fp-ink);border-radius:0;box-shadow:none;padding:0}
+.print-page .cover-card-row{grid-template-columns:34mm 1fr;padding:4.4mm 2mm;border-bottom:.25mm solid #c9cdd1!important}
+.print-page .cover-card-label{font-weight:400;font-size:12pt;color:var(--fp-sub);letter-spacing:0}.print-page .cover-card-val{font-weight:500;font-size:14pt;color:var(--fp-ink)}
+.print-page .cover-footer-slash-tab{width:9mm;height:1.2mm;clip-path:none;background:var(--fp-green)!important}.print-page .cover-footer-desc{font-weight:500;color:var(--fp-sub);font-size:10pt}.print-page .cover-footer-rail{margin-right:0;background:#c9cdd1}
+.print-page .doc-header{border-top:.6mm solid var(--fp-ink);border-bottom:.25mm solid #a4a9ae;padding-top:2mm;align-items:center}
+.print-page .doc-title{font-family:"MW Plan",var(--fp-font)!important;font-weight:400;font-size:17pt;letter-spacing:-.045em;color:var(--fp-ink)}.print-page.orientation-portrait .doc-title{font-size:15pt}
+.print-page .doc-context{font-weight:500;font-size:9.5pt!important;color:var(--fp-ink)}
+.print-page .slot{border-color:#b9bdc1}.print-page .caption{border-color:#d0d3d6;font-size:9.5pt!important;grid-template-columns:22mm 1fr!important}.print-page .caption .num{font-weight:500;color:var(--fp-sub);font-size:8.5pt}.print-page .caption .txt{font-weight:500;color:var(--fp-ink)}.print-page .caption .stage-tag{border-radius:0;font-weight:500;color:var(--fp-green)}
+.print-page .slots{padding-bottom:.6mm}
+.print-page .footer{font-size:8.5pt;font-weight:500;color:var(--fp-sub);border-color:#c9cdd1}
+
+@media screen{.sheet{border:1px solid #d9dcdf!important;border-radius:0!important;box-shadow:none!important}
+.sheet:has(>header){padding:14px 7mm 18px!important;width:204mm!important}}
+@media print{
+  html:has(.tbm),body:has(.tbm){width:198mm!important;min-width:0!important;max-width:198mm!important}
+  .sheet .tbm .title{height:18mm!important}.sheet .tbm .info-row,.sheet .tbm .info-row td{height:8.4mm!important}.sheet .tbm td{padding:1.2mm 1.8mm!important}.sheet .tbm .content-cell{padding:2mm 3mm!important}
+  .sheet .tbm .att-row td{height:5.8mm!important;padding:.6mm!important}.sheet .tbm .att-row td.sign-cell{padding:.2mm!important}
+  .tbm{font-size:12px!important}.tbm .title{font-size:27px!important}.tbm .section-title,.tbm .attend-title,.tbm .remark-title{font-size:12.5px!important}.tbm-item .work-title{font-size:12.8px!important}
+  .sheet .safety-mark{border-top-width:1px}
+  .ptable .pcrew,.ptable .pday b{font-size:8pt!important}.sheet .phead .pmeta,.pfooter,.pfootnote,.pchart h3 span{font-size:8pt!important}
+  .sheet[data-document-type]{zoom:var(--permit-print-scale,1);width:calc(190mm / var(--permit-print-scale,1))!important}
+  .sheet .rules li{padding:12px 8px!important}
+}
+.print-preview .sheet[data-document-type]{zoom:var(--permit-print-scale,1);width:calc(190mm / var(--permit-print-scale,1))!important;padding:0!important}
+.tbm :is(td,textarea,div),.sheet .pledges,.sheet .rules,.sheet p.intro,#form td{word-break:keep-all;overflow-wrap:anywhere}
+/* 화면 도구 칸: TBM 시간이 잘리지 않게, 사진대지 칸은 각지게 */
+@media screen{
+  .tbm{border:1px solid var(--fp-line);border-top:2px solid var(--fp-ink)!important}.tbm-attendance{border-top-width:0!important}
+  .tbm tr:first-child>.title{border-top:2px solid var(--fp-ink)!important}
+  .direct-datetime{grid-template-columns:minmax(0,1.15fr) minmax(0,1.1fr) auto minmax(0,1.1fr)!important;gap:1px!important}
+  .direct-datetime input{font-size:14px!important;letter-spacing:-.03em;padding:1px 0!important}
+  .direct-datetime input::-webkit-calendar-picker-indicator{margin-left:0;padding:0 1px;width:15px;height:15px}
+  body:has(#photoInput){--radius:0px}body:has(#photoInput) :is(.compact-toolbar,.panel,.card,section,.modal){border-radius:0!important}
+  body:has(#photoInput) .compact-toolbar{background:#f4f5f6!important;border-color:#dfe2e4!important}
+  body:has(#photoInput) :is(button,b,strong,label,h1,h2,h3){font-weight:500}
+}
+
+/* 공정표: 휴무 줄이 좁은 화면에서 한 글자씩 꺾이지 않게 */
+.calendar-options .calendar-checks>.holiday-entry{grid-column:1/-1;flex-wrap:wrap;align-items:center;gap:12px 28px}
+.calendar-options .holiday-entry .holiday-entry{flex-wrap:wrap;align-items:center;gap:8px 12px;width:auto}
+.calendar-options .holiday-entry-title,.calendar-options .holiday-entry label{margin:0;white-space:nowrap}
+.calendar-options .holiday-entry button{flex:none;white-space:nowrap}
+.calendar-options .holiday-empty,.calendar-options .calendar-help{font-size:12.5px}

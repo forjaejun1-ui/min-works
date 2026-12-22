@@ -49,14 +49,16 @@ document.title=titles[id];document.querySelector('#form').innerHTML=`<article da
 if(id==='height-work-permit')document.querySelector('#form').insertAdjacentHTML('beforeend','<div class="source">작성 참고: <a target="_blank" rel="noopener" href="https://www.law.go.kr/lsLinkCommonInfo.do?lsJoLnkSeq=1028063341">산업안전보건기준에 관한 규칙 제42~44조</a> · <a target="_blank" rel="noopener" href="https://www.goe.go.kr/resource/old/BBSMSTR_000000030111/BBS_202402060446298010.pdf">경기도교육청 고소작업 점검표</a> · <a target="_blank" rel="noopener" href="https://oshri.kosha.or.kr/kosha/report/notice.do?articleNo=455685&attachNo=262320&mode=download">안전보건공단 고소작업대 자료</a></div>');
 const root=document.querySelector('#form');
 function fitHotWork() {
-  if (id!=='hot-work-permit') return;
-  const sheet=root.querySelector('.sheet');
-  sheet.style.removeProperty('--permit-print-scale');
-  const height=sheet.offsetHeight;
+  // 인쇄 모양(print-preview) 그대로 높이를 재서, 몇 줄 넘칠 때만 A4 한 장에 맞게 줄인다.
+  const sheet=root.querySelector('.sheet'),preview=document.body.classList.contains('print-preview');
+  document.body.classList.add('print-preview');
   // A4 height minus two 10 mm page margins, with room for pixel rounding.
-  const available=1044;
-  const scale=Math.min(1,available/Math.max(1,height));
-  if(scale>=.78) sheet.style.setProperty('--permit-print-scale',String(scale));
+  const available=1040;
+  let scale=1;
+  sheet.style.setProperty('--permit-print-scale','1');
+  for(let i=0;i<4&&sheet.offsetHeight*scale>available;i++){scale=Math.min(scale*.995,available/sheet.offsetHeight);sheet.style.setProperty('--permit-print-scale',String(scale))}
+  if(scale<.8) sheet.style.removeProperty('--permit-print-scale');
+  if(!preview) document.body.classList.remove('print-preview');
 }
 function mirrors(){root.querySelectorAll('[data-key]').forEach(el=>{const span=el.nextElementSibling;if(span?.classList.contains('print-value'))span.textContent=el.value;if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=Math.max(30,el.scrollHeight)+'px'}})}
 function data(){const v={schema:'document-form06',photos};root.querySelectorAll('[data-key]').forEach(el=>v[el.dataset.key]=el.value);return v;}

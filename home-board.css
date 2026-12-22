@@ -1,0 +1,142 @@
+/* 신년계획(백색 도시) 느낌의 홈과 왼쪽 메뉴: 흰 도시 배경, 검은 선, 넓은 제목 글꼴 */
+@font-face{font-family:"MW Plan";src:url(assets/fonts/Chulseokbu-L.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"MW Plan Num";src:url(assets/fonts/Mattone-Regular.woff2) format("woff2");font-weight:400 900;font-display:swap;unicode-range:U+0020-007E}
+@font-face{font-family:"MW Plan Bold";src:url(assets/fonts/Chulseokbu-B.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--plan-ink:#16181a;--plan-sub:#5f6469;--plan-line:#d8dbde}
+@media screen{
+html body.ui-v54:has(#dashboardView.active){background:#f9fafb!important;color:var(--plan-ink)}
+body.ui-v54:has(#dashboardView.active)::before,body.ui-v54:has(#dashboardView.active)::after,body.ui-v54:has(#dashboardView.active) main::after{display:none!important}
+body.ui-v54:has(#dashboardView.active) main{position:relative;max-width:none!important;background:none!important}
+body.ui-v54:has(#dashboardView.active) main::before{display:none!important}
+body.ui-v54:has(#dashboardView.active) main>*{position:relative;z-index:1}
+html body.ui-v54:has(#dashboardView.active):not(.mw-compact) main .topbar{min-height:0!important;align-items:flex-start!important;margin-bottom:34px!important;padding-top:26px!important}
+html body.ui-v54:has(#dashboardView.active) main .topbar .eyebrow{font:16px "MW Plan Num","MW Plan"!important;letter-spacing:2px!important;color:var(--plan-sub)!important}
+html body.ui-v54:has(#dashboardView.active) main .topbar h1{font:700 52px/1.2 "MW Plan"!important;letter-spacing:-3px!important;color:var(--plan-ink)!important;margin-top:20px!important}
+html body.ui-v54:has(#dashboardView.active) main .topbar small{font-size:17px!important;color:var(--plan-sub)!important;margin-top:12px!important;display:block}
+#dashboardView :is(.panel,.summary-card){border-radius:0!important;border:0!important;border-top:2px solid var(--plan-ink)!important;background:rgba(255,255,255,.93)!important;box-shadow:0 18px 40px rgba(20,24,28,.07)!important;color:var(--plan-ink)!important}
+#dashboardView :is(.panel,.summary-card)::before,#dashboardView :is(.panel,.summary-card)::after{display:none!important}
+#dashboardView .summary-card>span,#dashboardView .summary-card>div>span{font-size:16px!important;font-weight:600!important;color:var(--plan-sub)!important}
+#dashboardView .summary-card strong{font:58px/1 "MW Plan Num","MW Plan"!important;letter-spacing:-1px!important;color:var(--plan-ink)!important;margin:14px 0 10px!important}
+#dashboardView .summary-card strong small{font:22px "MW Plan Num","MW Plan"!important;color:var(--plan-sub)!important;margin-left:6px}
+#dashboardView .summary-card em{font-size:15.5px!important;font-weight:600!important;color:var(--plan-sub)!important}
+#dashboardView .mini-bars{display:none!important}
+#dashboardView .panel-head h2{font:700 25px/1.3 "MW Plan"!important;letter-spacing:-1.2px!important;color:var(--plan-ink)!important}
+#dashboardView .panel .eyebrow{font:14px "MW Plan Num"!important;letter-spacing:1.6px!important;color:#7a7f84!important}
+#dashboardView .home-issue-briefing h2{font:700 25px/1.3 "MW Plan"!important;letter-spacing:-1.2px!important}
+#dashboardView :is(.text-btn,.home-issue-briefing button:not(.briefing-item)){border-radius:50px!important;border:1px solid var(--plan-line)!important;background:#f1f2f4!important;color:var(--plan-ink)!important}
+#dashboardView .count-badge,#dashboardView [class*=count]:is(span,b){background:var(--plan-ink)!important;color:#fff!important;box-shadow:none!important;border:0!important}
+#dashboardView .site-list{border-top:1px solid var(--plan-line);gap:0!important}
+#dashboardView .site-card{border:0!important;border-bottom:1px solid var(--plan-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:20px 4px!important;margin:0!important}
+#dashboardView .site-color{display:none!important}
+#dashboardView .site-card h3{font:700 20px/1.4 "MW Plan"!important;letter-spacing:-.8px!important;color:var(--plan-ink)!important}
+#dashboardView .site-card .tag{background:none!important;border:1px solid var(--plan-ink)!important;border-radius:0!important;color:var(--plan-ink)!important}
+#dashboardView .site-card p{font-size:15.5px!important;color:var(--plan-sub)!important}
+#dashboardView .progress{height:6px!important;border-radius:0!important;background:#d8dbde!important;overflow:visible!important}
+#dashboardView .progress i{position:relative;height:100%!important;border-radius:0!important;background:var(--plan-ink)!important}
+#dashboardView .progress i::after{content:"";position:absolute;right:-9px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--plan-ink);box-shadow:0 0 0 3px #fff}
+#dashboardView .progress-row{gap:22px!important}#dashboardView .progress-row b{font:17px "MW Plan Num"!important;color:var(--plan-ink)!important}
+#dashboardView .briefing-item{border:0!important;border-bottom:1px solid var(--plan-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:16px 2px 16px 30px!important;position:relative}
+#dashboardView .briefing-item::before{content:"";display:block!important;position:absolute;left:4px;top:50%;width:12px;height:15px;margin-top:-7px;background:var(--plan-ink);clip-path:polygon(50% 0,100% 42%,66% 42%,66% 100%,34% 100%,34% 42%,0 42%);transform:rotate(90deg)}
+#dashboardView :is(.today-photo-panel,.home-issue-briefing) :is([class*=empty]){border-radius:0!important;border-color:#c6c9cc!important}
+#dashboardView .quick{border-radius:0!important;border:1px solid var(--plan-line)!important;background:#fff!important;box-shadow:none!important;color:var(--plan-ink)!important}
+#dashboardView .quick b{font:700 17px "MW Plan"!important;letter-spacing:-.6px!important;color:inherit!important}
+#dashboardView .quick>span{background:#f1f2f4!important;color:var(--plan-ink)!important;border-radius:0!important}
+#dashboardView .primary-quick{background:var(--plan-ink)!important;color:#fff!important;border-color:var(--plan-ink)!important}#dashboardView .primary-quick small{color:#ffffffb3!important}#dashboardView .primary-quick>span{background:#ffffff1f!important;color:#fff!important}
+html body.ui-v54:has(#dashboardView.active).mw-compact main .topbar h1{font-size:27px!important;letter-spacing:-1.4px!important;margin-top:0!important}
+body.mw-compact #dashboardView .summary-card strong{font-size:36px!important}body.mw-compact #dashboardView .summary-card strong small{font-size:15.5px!important}
+body.mw-compact #dashboardView .mobile-focus{border-radius:0!important;background:var(--plan-ink)!important;border:0!important}
+html body.ui-v54:has(#dashboardView.active) main .topbar .greeting-wrap .eyebrow{color:var(--plan-sub)!important}
+#dashboardView .today-photo-panel button:has(img){border-radius:0!important}
+body.mw-compact #dashboardView .summary-card.highlight>*{min-width:0!important;max-width:100%}
+@media (max-width:380px){html body.ui-v54.mw-compact #dashboardView#dashboardView .summary-card span{font-size:14.5px!important;letter-spacing:-.4px!important;white-space:nowrap!important}}
+body.mw-compact #dashboardView .summary-card em{white-space:normal!important;word-break:keep-all}
+html body.ui-v54:has(#dashboardView.active).mw-compact header.topbar .greeting-wrap h1#pageTitle{font-size:25px!important}
+body.mw-compact #dashboardView .summary-card em{font-size:14px!important;letter-spacing:-.4px}
+/* PC: 좁은 요약 카드 3개 + 오른쪽 회사 일정 */
+body.ui-v54:not(.mw-compact) #dashboardView .summary-grid{display:grid!important;grid-template-columns:repeat(3,clamp(160px,13%,200px)) minmax(0,1fr)!important;grid-auto-rows:190px;overflow:visible!important}
+body.ui-v54.hide-calendar-summary:not(.mw-compact) #dashboardView .summary-grid{grid-template-columns:repeat(3,1fr)!important}
+body.ui-v54:not(.mw-compact) #dashboardView .summary-grid>.summary-card{min-width:0!important;margin:0!important;padding:20px!important}
+#dashboardView .summary-grid>.home-calendar-panel{display:flex;flex-direction:column;min-width:0;margin:0!important;padding:16px 20px 14px!important}
+.hide-calendar-summary #dashboardView .summary-grid>.home-calendar-panel{display:none!important}
+#dashboardView .summary-grid>.home-calendar-panel .panel-head{flex:none;margin:0 0 6px!important;align-items:center!important}
+#dashboardView .summary-grid>.home-calendar-panel .panel-head :is(.eyebrow,small){display:none!important}
+#dashboardView .summary-grid>.home-calendar-panel h2{font-size:20px!important;margin:0!important;white-space:nowrap}
+#dashboardView .google-calendar-refresh{border-radius:50px!important;border:1px solid var(--plan-line)!important;background:#f1f2f4!important;color:var(--plan-ink)!important}
+#dashboardView .google-home-state{border:1px dashed #c6c9cc!important;border-radius:0!important;background:none!important}#dashboardView .google-home-state>span{color:var(--plan-sub)!important}
+#dashboardView .real-calendar-events article{border:0!important;border-top:1px solid var(--plan-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+#dashboardView .real-calendar-events time{background:none!important;color:var(--plan-ink)!important;font-weight:500!important}
+#dashboardView .summary-grid .real-calendar-events{flex:1;min-height:0;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))!important;grid-auto-rows:max-content;align-content:start;gap:0 24px!important;margin:0!important;overflow:hidden auto;scrollbar-width:thin}
+#dashboardView .summary-grid .real-calendar-events article{display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;align-items:center;gap:8px!important;min-height:0!important;padding:8px 0!important}
+#dashboardView .summary-grid .real-calendar-events time{width:auto!important;height:auto!important;padding:0!important;font-size:15.5px!important;text-align:left!important;white-space:nowrap}
+#dashboardView .summary-grid .real-calendar-events article>span{display:none!important}
+#dashboardView .summary-grid .real-calendar-events :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashboardView .summary-grid .real-calendar-events b{font-size:15.5px!important}
+#dashboardView .summary-grid>.home-calendar-panel .google-calendar-refresh{flex:none;gap:0!important;width:34px;height:34px;padding:0!important;justify-content:center;font-size:0!important}
+#dashboardView .summary-grid>.home-calendar-panel .google-calendar-refresh span{font-size:18px!important}
+body.ui-v54:not(.mw-compact) #dashboardView .summary-card,body.ui-v54:not(.mw-compact) #dashboardView .summary-card.highlight>div:first-child{display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important}
+body.ui-v54:not(.mw-compact) #dashboardView .summary-card.highlight>div:first-child{width:100%;padding:0!important;margin:0!important}
+body.ui-v54:not(.mw-compact) #dashboardView .summary-card strong{display:block!important;height:58px;margin:18px 0 14px!important;white-space:nowrap}
+body.ui-v54:not(.mw-compact) #dashboardView .summary-card :is(span,em){margin:0!important;line-height:1.4!important}
+#dashboardView .summary-grid .google-home-state{flex:1;min-height:0;margin:0!important;overflow-y:auto}
+/* 브리핑에 덧붙인 이번 주 공정·오늘 할 일 */
+html body.ui-v54 #dashboardView .briefing-item{display:flex!important;flex-wrap:wrap!important}
+#dashboardView .briefing-item .briefing-line{display:flex!important;flex:1 1 100%;flex-wrap:wrap;align-items:baseline;gap:5px;margin-top:5px;font-size:15.5px;line-height:1.55;color:var(--plan-ink)}
+#dashboardView .briefing-line em{flex:0 0 66px;font-size:14.5px;font-style:normal;font-weight:600;color:var(--plan-sub)}
+#dashboardView .briefing-line>span{flex:1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+#dashboardView .briefing-line>span small{display:block;font-size:14px;color:var(--plan-sub)}
+#dashboardView .briefing-line i{padding:1px 9px;border:1px solid var(--plan-ink);font-size:14.5px;font-style:normal;font-weight:650}
+#dashboardView .briefing-line i small{margin-left:4px;font-size:14px;font-weight:500;color:var(--plan-sub)}
+#dashboardView .briefing-line i.now{background:var(--plan-ink);color:#fff}
+#dashboardView .briefing-line i.done{border-color:#e2e5e7;background:#e2e5e7}
+/* 한글은 굵은 글꼴을 쓰지 않습니다(홈 인사말 제외). */
+html body.ui-v54 #dashboardView#dashboardView :is(h2,h3,b,strong,em,i,span,small,p,button):not(.material-symbols-rounded),
+html body.ui-v54:has(#dashboardView.active) main .topbar :is(h1,button,b,small,p),
+html body.ui-v54 .sidebar :is(b,strong,span,small,button,p):not(.material-symbols-rounded){font-weight:500!important}
+html body.ui-v54 .sidebar .avatar.avatar{font-weight:500!important}
+/* 홈 인사말만 두껍게 */
+html body.ui-v54:has(#dashboardView.active) main .topbar h1#pageTitle#pageTitle{font-family:"MW Plan Bold","MW Plan"!important;font-weight:700!important}
+/* 왼쪽 메뉴: 모든 화면 공통 */
+html body.ui-v54 .sidebar .brand{padding:0 6px 26px!important;letter-spacing:0!important}
+.brand-logo{display:block;width:100%;max-width:196px;height:auto;overflow:visible;font-family:"MW Plan Num","MW Plan",sans-serif;font-weight:400}
+html body.ui-v54 .sidebar{background:#fff!important;border-right:1px solid var(--plan-line)!important;box-shadow:none!important}
+html body.ui-v54 .sidebar :is(.nav-section-label,.sidebar-section-label){font:14px "MW Plan Num","MW Plan"!important;letter-spacing:1.6px!important;color:#7a7f84!important}
+html body.ui-v54 .sidebar .nav-item{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .nav-item b{font:700 16px/1.3 "MW Plan"!important;letter-spacing:-.6px!important;color:inherit!important}
+html body.ui-v54 .sidebar nav#sideNav#sideNav#sideNav .nav-item>:not(b){background:none!important;border:0!important;box-shadow:none!important;color:inherit!important}
+html body.ui-v54 .sidebar .nav-item:hover{background:#f1f2f4!important}
+html body.ui-v54 .sidebar .nav-item::before,html body.ui-v54 .sidebar .nav-item::after{display:none!important}
+html body.ui-v54 .sidebar .nav-item.active{background:var(--plan-ink)!important;color:#fff!important}
+html body.ui-v54 .sidebar .nav-item:focus-visible{outline:2px solid var(--plan-ink)!important;outline-offset:2px}
+html body.ui-v54 .sidebar .nav-submenu{border-left:2px solid var(--plan-ink)!important}
+html body.ui-v54 #sideNav .nav-submenu button{border-radius:0!important;border-color:var(--plan-line)!important;background:none!important;box-shadow:none!important;color:var(--plan-sub)!important}
+html body.ui-v54 #sideNav .nav-submenu button :is(span,b,i,em){color:inherit!important}
+html body.ui-v54 #sideNav .nav-submenu button:hover{background:#f1f2f4!important;color:var(--plan-ink)!important}
+html body.ui-v54:has(#documentsView.active) #sideNav .nav-submenu button:is(.selected,.active){background:#e2e5e7!important;color:var(--plan-ink)!important}
+html body.ui-v54 .sidebar :is(nav,#sideNav){scrollbar-color:#a2a6aa transparent!important;scrollbar-width:thin!important}
+html body.ui-v54 .sidebar .storage-mini{border:0!important;border-top:2px solid var(--plan-ink)!important;border-radius:0!important;background:#f9fafb!important;box-shadow:none!important}
+html body.ui-v54 .sidebar .storage-mini :is(span,small){color:var(--plan-sub)!important}
+html body.ui-v54 .sidebar .storage-mini b{font:16px "MW Plan Num","MW Plan"!important;color:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .storage-mini-bar{height:4px!important;border-radius:0!important;background:var(--plan-line)!important}
+html body.ui-v54 .sidebar .storage-mini-bar i{border-radius:0!important;background:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .storage-mini button{border:1px solid var(--plan-line)!important;border-radius:50px!important;background:#fff!important;color:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .storage-mini button:hover{background:#f1f2f4!important}
+html body.ui-v54 .sidebar .opening-toggle{background:none!important;color:var(--plan-sub)!important;border-color:var(--plan-line)!important}
+html body.ui-v54 .sidebar .opening-toggle i{background:var(--plan-line)!important;border-color:transparent!important}
+html body.ui-v54 .sidebar .opening-toggle i::after{background:#fff!important}
+html body.ui-v54 .sidebar .opening-toggle input:checked+i{background:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .opening-toggle:focus-within i{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--plan-ink)!important}
+html body.ui-v54 .sidebar .sidebar-profile strong{font:700 16px "MW Plan"!important;letter-spacing:-.6px!important;color:var(--plan-ink)!important}
+html body.ui-v54 .sidebar .avatar{border-radius:0!important;background:var(--plan-ink)!important;color:#fff!important}
+}
+
+/* 공정표 위: 현장 선택과 회사 자료 저장 */
+.schedule-share{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:14px;padding:14px 18px;border:1px solid #d8dbde;border-radius:0;background:#fff;color:#16181a}
+.schedule-share label{display:flex;align-items:center;gap:10px;flex:0 1 420px;min-width:0;font-size:15.5px;font-weight:500}
+.schedule-share select{flex:1;min-width:0;height:44px;padding:0 12px;border:1px solid #c6c9cc;border-radius:50px;background:#fff;color:inherit;font:inherit;font-size:16px;font-weight:500}
+.schedule-share button{min-height:44px;padding:0 18px;border:0;border-radius:50px;background:#16181a;color:#fff;font:inherit;font-size:15.5px;font-weight:500;cursor:pointer}
+.schedule-share button:disabled{background:#e2e5e7;color:#5f6469;cursor:default}
+.schedule-share p{margin:0;font-size:15.5px;color:#5f6469}
+.schedule-share p.warn{color:#c2410c;font-weight:500}
+body.mw-compact .schedule-share :is(label,button){flex:1 1 100%}
+/* 일보: 내일 할 일 */
+#dailyForm .next-work{margin-top:18px}

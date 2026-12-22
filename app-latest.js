@@ -27,6 +27,7 @@
     if(Array.isArray(state.receivables))storeSection('minWorksReceivablesV2',JSON.stringify(state.receivables));
     if(state.vendorDirectory&&typeof state.vendorDirectory==='object')storeSection('minWorksVendorDirectoryV1',JSON.stringify(state.vendorDirectory));
     if(state.qaBoard&&typeof state.qaBoard==='object')storeSection('minWorksQaBoardV1',JSON.stringify(state.qaBoard));
+    if(state.schedules&&typeof state.schedules==='object')storeSection('minWorksSchedulesV1',JSON.stringify(state.schedules));
     const names=[...document.querySelectorAll('.site-table-row')].map(row=>row.dataset.siteRow).filter(Boolean);
     ['#dailyForm>div:first-child select','#issueSite','#paymentSite','#receivableSite'].forEach(selector=>{const select=document.querySelector(selector);if(select){select.replaceChildren();names.forEach(name=>select.add(new Option(name,name)))}});
     const current=document.getElementById('currentSiteName');if(current&&names[0])current.textContent=names[0];
@@ -127,6 +128,7 @@
   }
   function capture(){document.querySelectorAll('.report-card').forEach(card=>{card.dataset.cloudProcesses=JSON.stringify(card.reportProcesses||[]);card.dataset.cloudPhotos=JSON.stringify(storedPhotos(card.reportPhotos||[]))});return{
     ...baseline,
+    schedules:(()=>{try{return JSON.parse(localStorage.getItem('minWorksSchedulesV1')||'null')||undefined}catch{return undefined}})(),
     vendorDirectory:(()=>{try{return JSON.parse(localStorage.getItem('minWorksVendorDirectoryV1')||'null')||undefined}catch{return undefined}})(),
     siteCards:[...document.querySelectorAll('.site-list .site-card')].map(cleanOuter).join(''),
     siteRows:[...document.querySelectorAll('.site-table-row')].map(cleanOuter).join(''),
@@ -267,7 +269,7 @@
     }
   }
   function queue(){if(window.MIN_WORKS_TRANSACTION)return;if(!started||document.body.classList.contains('auth-pending'))return;dirty=true;if(saving)return;clearTimeout(timer);timer=setTimeout(save,900)}
-  window.MIN_WORKS_CLOUD={saveNow:async(newCard=null)=>{if(!started)await init();const until=Date.now()+30000;if(saving)saveProgress('이전 저장 완료 기다리는 중…');while(saving){if(Date.now()>until)throw new Error("이전 저장을 기다리는 중입니다. 잠시 뒤 다시 저장하세요.");await new Promise(r=>setTimeout(r,100));}return save(true,newCard);}};
+  window.MIN_WORKS_CLOUD={saveNow:async(newCard=null)=>{if(!started)await init();const until=Date.now()+30000;if(saving)saveProgress('이전 저장 완료 기다리는 중…');while(saving){if(Date.now()>until)throw new Error("이전 저장을 기다리는 중입니다. 잠시 뒤 다시 저장하세요.");await new Promise(r=>setTimeout(r,100));}return save(true,newCard);},hasSaved:async(key,value)=>{const {response,data}=await request('/company-state');if(!response.ok)throw Error(data.error||'저장 결과를 확인하지 못했습니다.');return !differs(data.payload?.[key],value);}};
   window.addEventListener('minworks:qa-changed',queue);
   let polling=false;
   async function poll(){
@@ -710,16 +712,19 @@ document.getElementById('newCalendarEvent').addEventListener('click',()=>notify(
 
 // 사용자 설정: 기기별 자동 저장 및 즉시 반영
 const settingsKey='minWorksUserSettings';
-const settingDefaults={theme:'light',fontSize:'normal',density:'comfortable',accent:'lime',contrast:false,displayMode:'pc',startView:'dashboard',siteCount:'4',financeSummary:true,calendarSummary:true,processRows:'1',photoQuality:'고화질',autosave:true,openAfterSubmit:false,hideMoney:false,retention:'1년',wifiOnly:false};
-let userSettings={...settingDefaults,...JSON.parse(localStorage.getItem(settingsKey)||'{}')};
+const settingDefaults={theme:'light',fontSize:'normal',fontStep:2,density:'comfortable',accent:'lime',contrast:false,displayMode:'pc',startView:'dashboard',siteCount:'4',financeSummary:true,calendarSummary:true,processRows:'1',photoQuality:'고화질',autosave:true,openAfterSubmit:false,hideMoney:false,retention:'1년',wifiOnly:false};
+const storedSettings=JSON.parse(localStorage.getItem(settingsKey)||'{}');
+let userSettings={...settingDefaults,...storedSettings};
+// PC 글자 단계를 한 칸씩 올렸습니다(예전 '크게' = 지금 '보통'). 예전에 '크게'를 골라 둔 PC는 '보통'으로 옮겨 같은 크기를 유지합니다.
+if(!storedSettings.fontStep){if(storedSettings.fontSize==='large'&&!(window.innerWidth<=700||matchMedia('(pointer: coarse)').matches&&window.innerWidth<=1100))userSettings.fontSize='normal';if(Object.keys(storedSettings).length)localStorage.setItem(settingsKey,JSON.stringify(userSettings));}
 // Older versions stored five rows even when the user never selected a preference.
 if(userSettings.processRows==='5'&&!userSettings.customProcessRows)userSettings.processRows='1';
 userSettings.theme='light';
 if(['galaxy','fold','iphone'].includes(userSettings.displayMode))userSettings.displayMode='mobile';
-const accentColors={lime:'#7fbc03',blue:'#327ae8',orange:'#ef8d23',charcoal:'#252525'};
+const accentColors={lime:'#047835',blue:'#327ae8',orange:'#ef8d23',charcoal:'#252525'};
 function saveUserSettings(){localStorage.setItem(settingsKey,JSON.stringify(userSettings));applyUserSettings();notify('설정이 저장되었습니다.');}
 function applyUserSettings(){
-  userSettings.theme='light';document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.content='#f4f6f2';
+  userSettings.theme='light';document.documentElement.dataset.theme='light';document.documentElement.style.colorScheme='light';const themeMeta=document.querySelector('meta[name="theme-color"]');if(themeMeta)themeMeta.content='#f9fafb';
   document.documentElement.style.setProperty('--accent',accentColors[userSettings.accent]||accentColors.lime);
   document.documentElement.style.setProperty('--green',accentColors[userSettings.accent]||accentColors.lime);
   document.body.classList.toggle('font-small',userSettings.fontSize==='small');document.body.classList.toggle('font-large',userSettings.fontSize==='large');userSettings.density='comfortable';document.body.classList.remove('density-compact');document.body.classList.toggle('high-contrast',!!userSettings.contrast);document.body.classList.toggle('hide-finance-summary',!userSettings.financeSummary);document.body.classList.toggle('hide-calendar-summary',!userSettings.calendarSummary);document.body.classList.toggle('hide-money',!!userSettings.hideMoney);
@@ -1732,30 +1737,30 @@ applyExtendedSettings();
     });
 
     async function downloadReportsJpg(cards) {
-      let completed=0;
+      let completed=0;await Promise.race([Promise.all(['44px "MW Plan"','600 24px Pretendard','22px Pretendard'].map(font=>document.fonts.load(font,'가'))).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);
       for (const card of cards) {
         const photos=getPhotos(card),processes=cardProcessEntries(card),canvas=document.createElement('canvas');
-        canvas.width=1240;let context=canvas.getContext('2d');context.font='22px "Malgun Gothic",Arial,sans-serif';
+        canvas.width=1240;let context=canvas.getContext('2d');context.font='22px Pretendard,"Malgun Gothic",Arial,sans-serif';
         const lines=(value,width)=>String(value||'—').split('\n').flatMap(part=>{const result=[];let line='';for(const ch of part){if(line&&context.measureText(line+ch).width>width){result.push(line);line='';}line+=ch;}result.push(line);return result;});
         const rows=processes.map(p=>({p,name:lines(p.name,170),work:lines(p.work,570)}));
         rows.forEach(r=>r.height=Math.max(60,Math.max(r.name.length,r.work.length)*32+24));
         const note=lines(card.dataset.note||'특이사항 없음',1060),tableHeight=rows.reduce((s,r)=>s+r.height,0),noteY=390+tableHeight,photoStart=noteY+95+note.length*32;
         canvas.height=photoStart+Math.ceil(photos.length/2)*390+100;context=canvas.getContext('2d');
-        context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.fillStyle='#151619';context.fillRect(70,60,1100,5);
-        context.font='bold 38px "Malgun Gothic",Arial,sans-serif';context.fillText('공사일보',70,130);
-        context.font='bold 25px "Malgun Gothic",Arial,sans-serif';context.fillText(card.dataset.site||'현장 미기록',70,185);
-        context.font='22px "Malgun Gothic",Arial,sans-serif';context.fillText('작업일 '+(card.dataset.reportDate||'미기록'),70,235);
+        context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.fillStyle='#16181a';context.fillRect(70,60,1100,3);
+        context.font='44px "MW Plan","Malgun Gothic",Arial,sans-serif';context.fillText('공사일보',70,130);
+        context.font='600 25px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText(card.dataset.site||'현장 미기록',70,185);
+        context.font='22px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText('작업일 '+(card.dataset.reportDate||'미기록'),70,235);
         context.fillText('작성자 '+(card.querySelector('.report-author b')?.textContent||card.dataset.author||'미기록'),440,235);
         context.fillText('총인원 '+(card.dataset.totalPeople||'0')+'명',970,235);
-        context.fillStyle='#f3f4f6';context.fillRect(70,275,1100,60);context.fillStyle='#151619';
+        context.fillStyle='#f1f2f3';context.fillRect(70,275,1100,60);context.fillStyle='#16181a';
         ['공정','금일인원','누계인원','작업내용'].forEach((label,i)=>context.fillText(label,[85,285,425,575][i],314));
-        let y=335;context.font='22px "Malgun Gothic",Arial,sans-serif';
-        for(const row of rows){const {p,name,work}=row;context.fillStyle='#151619';name.forEach((line,i)=>context.fillText(line,85,y+35+i*32));context.fillText((Number(p.today)||0)+'명',285,y+35);context.fillText((Number(p.cumulative)||0)+'명',425,y+35);work.forEach((line,i)=>context.fillText(line,575,y+35+i*32));y+=row.height;context.strokeStyle='#e2e4e8';context.beginPath();context.moveTo(70,y);context.lineTo(1170,y);context.stroke();}
-        context.fillStyle='#151619';context.font='bold 24px "Malgun Gothic",Arial,sans-serif';context.fillText('특이사항 및 요청',70,noteY);
-        context.font='22px "Malgun Gothic",Arial,sans-serif';note.forEach((line,i)=>context.fillText(line,70,noteY+40+i*32));
-        context.font='bold 24px "Malgun Gothic",Arial,sans-serif';context.fillText('현장사진 '+photos.length+'장',70,photoStart-20);
+        let y=335;context.font='22px Pretendard,"Malgun Gothic",Arial,sans-serif';
+        for(const row of rows){const {p,name,work}=row;context.fillStyle='#16181a';name.forEach((line,i)=>context.fillText(line,85,y+35+i*32));context.fillText((Number(p.today)||0)+'명',285,y+35);context.fillText((Number(p.cumulative)||0)+'명',425,y+35);work.forEach((line,i)=>context.fillText(line,575,y+35+i*32));y+=row.height;context.strokeStyle='#e2e4e8';context.beginPath();context.moveTo(70,y);context.lineTo(1170,y);context.stroke();}
+        context.fillStyle='#16181a';context.font='600 24px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText('특이사항 및 요청',70,noteY);
+        context.font='22px Pretendard,"Malgun Gothic",Arial,sans-serif';note.forEach((line,i)=>context.fillText(line,70,noteY+40+i*32));
+        context.font='600 24px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText('현장사진 '+photos.length+'장',70,photoStart-20);
         let failed=0;
-        for(let i=0;i<photos.length;i++){const x=70+(i%2)*555,y=photoStart+Math.floor(i/2)*390;context.fillStyle='#f3f4f6';context.fillRect(x,y,525,330);try{const image=await loadCanvasImage(photos[i].src);drawContainedImage(context,image,x,y,525,300);}catch{failed++;context.fillStyle='#71757d';context.font='20px "Malgun Gothic",Arial,sans-serif';context.fillText('사진을 불러오지 못했습니다.',x+90,y+150);}context.fillStyle='#555';context.font='20px "Malgun Gothic",Arial,sans-serif';context.fillText((photos[i].type||'현장사진')+' '+(i+1),x+10,y+323);}
+        for(let i=0;i<photos.length;i++){const x=70+(i%2)*555,y=photoStart+Math.floor(i/2)*390;context.fillStyle='#f3f4f6';context.fillRect(x,y,525,330);try{const image=await loadCanvasImage(photos[i].src);drawContainedImage(context,image,x,y,525,300);}catch{failed++;context.fillStyle='#71757d';context.font='20px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText('사진을 불러오지 못했습니다.',x+90,y+150);}context.fillStyle='#555';context.font='20px Pretendard,"Malgun Gothic",Arial,sans-serif';context.fillText((photos[i].type||'현장사진')+' '+(i+1),x+10,y+323);}
         context.fillStyle='#71757d';context.font='18px Arial,sans-serif';context.fillText('MIN WORKS',70,canvas.height-35);
         const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)throw new Error('이미지를 만들지 못했습니다.');
         const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=safeFileName(card.dataset.site)+'_'+safeFileName(card.dataset.reportDate||'공사일보')+'.jpg';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);completed++;
@@ -1795,7 +1800,7 @@ applyExtendedSettings();
         return `<article class="pdf-report"><header><p>MIN WORKS</p><h1>${site}</h1><h2>${title}</h2></header><dl><div><dt>작성자</dt><dd>${author}</dd></div><div><dt>금일인원 및 작업내용</dt><dd>${processes.length}개 공정</dd></div><div><dt>확인 기록</dt><dd>앱 등록 기록 기준</dd></div></dl><section><h3>금일인원 및 작업내용</h3><table><thead><tr><th>공정</th><th>금일인원</th><th>누계인원</th><th>작업내용</th></tr></thead><tbody>${processRows}</tbody></table></section><section><h3>작업일 · 특이사항</h3><p>${escapeText(card.dataset.reportDate||'')}</p><p style="white-space:pre-wrap">${escapeText(card.dataset.note||'특이사항 없음')}</p></section>${includePhotos ? `<section class="pdf-photos"><h3>현장사진 ${photos.length}장</h3>${photos.length ? `<div>${photos.map((photo,index) => `<figure><img src="${photo.src}" alt="현장사진 ${index+1}"><figcaption>${escapeText(photo.type || '현장사진')} ${index+1}</figcaption></figure>`).join('')}</div>` : '<p>이 일보에 저장된 사진 원본이 없습니다.</p>'}</section>` : ''}</article>`;
       }))).join('');
       popup.document.open();
-      popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>MIN WORKS 공사일보</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#181818;background:#fff;font-family:"Noto Sans KR","Malgun Gothic",Arial,sans-serif}.pdf-report{width:100%;page-break-after:always}.pdf-report:last-child{page-break-after:auto}header{border-top:5px solid #7fbc03;padding:14px 0 10px}header p{margin:0;color:#689900;font-weight:800;font-size:11px}h1{margin:7px 0 2px;font-size:23px;overflow-wrap:anywhere}h2{margin:0;color:#666;font-size:14px}dl{display:grid;grid-template-columns:1fr 2fr 1fr;margin:12px 0;border:1px solid #ddd}dl div{min-width:0;padding:10px;border-right:1px solid #ddd}dl div:last-child{border:0}dt{color:#777;font-size:10px}dd{margin:4px 0 0;font-size:12px;font-weight:700;overflow-wrap:anywhere}h3{margin:16px 0 8px;font-size:14px}table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:9px;border:1px solid #ddd;font-size:11px;text-align:left;overflow-wrap:anywhere}th{background:#f4f6f1}.pdf-photos>div{display:grid;grid-template-columns:1fr 1fr;gap:8mm}.pdf-photos figure{min-width:0;margin:0;page-break-inside:avoid;break-inside:avoid;text-align:center}.pdf-photos img{display:block;width:100%;height:92mm;margin:0 auto;object-fit:contain;background:#f2f2f2}.pdf-photos figcaption{padding:6px;color:#666;font-size:10px;text-align:center}</style></head><body>${reports}<script>window.addEventListener('load',async()=>{await Promise.all([...document.images].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve})));setTimeout(()=>window.print(),250)});<\/script></body></html>`);
+      popup.document.write(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>MIN WORKS 공사일보</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}html,body{margin:0;padding:0;color:#16181a;background:#fff;font-family:"MW Print","Noto Sans KR","Malgun Gothic",Arial,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}@font-face{font-family:"MW Plan";src:url(${new URL('assets/fonts/Chulseokbu-L.woff2',location.href)}) format("woff2")}@font-face{font-family:"MW Print";src:url(${new URL('assets/fonts/Pretendard-KR-subset.woff2',location.href)}) format("woff2");font-weight:45 920}.pdf-report{width:100%;page-break-after:always}.pdf-report:last-child{page-break-after:auto}header{border-top:2px solid #16181a;border-bottom:1px solid #a4a9ae;padding:12px 0 11px}header p{margin:0;color:#047835;font-weight:500;font-size:12.5px}h1{margin:7px 0 4px;font:400 26px/1.25 "MW Plan","MW Print",sans-serif;letter-spacing:-.03em;overflow-wrap:anywhere}h2{margin:0;color:#5f6469;font-size:14px;font-weight:500}dl{display:grid;grid-template-columns:1fr 2fr 1fr;margin:12px 0;border-bottom:1px solid #a4a9ae}dl div{min-width:0;padding:8px 10px;border-right:1px solid #d8dbde}dl div:last-child{border:0}dt{color:#5f6469;font-size:12.5px}dd{margin:4px 0 0;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}h3{margin:16px 0 8px;font-size:14.5px;font-weight:600}section>p{font-size:13.5px;line-height:1.6;margin:0 0 4px}table{border-top:1.5px solid #16181a;width:100%;table-layout:fixed;border-collapse:collapse}th,td{padding:9px;border:1px solid #b9bdc1;font-size:13px;text-align:left;overflow-wrap:anywhere}th{background:#f1f2f3;font-weight:500}.pdf-photos>div{display:grid;grid-template-columns:1fr 1fr;gap:8mm}.pdf-photos figure{min-width:0;margin:0;page-break-inside:avoid;break-inside:avoid;text-align:center}.pdf-photos img{display:block;width:100%;height:92mm;margin:0 auto;object-fit:contain;background:#f2f2f2}.pdf-photos figcaption{padding:6px;color:#666;font-size:12.5px;text-align:center}</style></head><body>${reports}<script>window.addEventListener('load',async()=>{await Promise.race([Promise.all([document.fonts.load('400 26px "MW Plan"','가'),document.fonts.load('400 13px "MW Print"','가')]).catch(()=>{}),new Promise(resolve=>setTimeout(resolve,3000))]);await Promise.all([...document.images].map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.onload=img.onerror=resolve})));setTimeout(()=>window.print(),250)});<\/script></body></html>`);
       popup.document.close();
       document.dispatchEvent(new CustomEvent('minworks:exported',{detail:{site:cards[0]?.dataset.site||'',type:'PDF'}}));
     }
@@ -2098,7 +2103,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     ['퇴사자는 어떻게 처리하나요?','관리자 계정의 직원 관리에서 해당 직원의 접속을 중지하거나 계정을 삭제합니다.']
   ]; }
 
-  function setupRealGoogleCalendar() {if(window.MIN_WORKS_TEST){const panel=document.querySelector('.home-calendar-panel');if(panel)panel.innerHTML='<div class=panel-head><h2>회사 일정</h2></div><p>테스트 중에는 직원 공유와 회사 일정 연결을 사용하지 않습니다.</p>';return;}
+  function setupRealGoogleCalendar() {
     localStorage.removeItem('minWorksPersonalGoogleCalendarV1');
     const panel = document.querySelector('.home-calendar-panel');
     const connection = document.querySelector('[data-settings-panel="data"] .connection-card');
@@ -2120,6 +2125,11 @@ window.MIN_WORKS_CONFIG = Object.freeze({
       }
     };
     async function loadCompanyCalendar() {
+      if (window.MIN_WORKS_TEST) {
+        const day = add => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(new Date(Date.now()+add*86400000));
+        renderState('connected', ['현장 소장 회의','목공 자재 반입','준공 검사','직원 연차','월간 안전 점검'].map((title,index)=>({title:`[예시] ${title}`,start:day(index*2),allDay:true})), '예시 일정');
+        return;
+      }
       if (loading) return;
       loading = true;
       renderState('loading');
@@ -2136,7 +2146,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
       } finally { loading = false; }
     }
     document.addEventListener('minworks:user-ready', loadCompanyCalendar, { once:true });
-    if (localStorage.getItem('minWorksSessionV1')) loadCompanyCalendar(); else renderState('loading');
+    if (window.MIN_WORKS_TEST || localStorage.getItem('minWorksSessionV1')) loadCompanyCalendar(); else renderState('loading');
   }
   function formatEventDate(start,allDay) { if (!start) return '일정'; const date=new Date(allDay?`${start}T00:00:00+09:00`:start); return new Intl.DateTimeFormat('ko-KR',{month:'short',day:'numeric',hour:allDay?undefined:'2-digit',minute:allDay?undefined:'2-digit',timeZone:'Asia/Seoul'}).format(date); }
   function escapeHtml(value) { const node=document.createElement('span'); node.textContent=value || ''; return node.innerHTML; }
