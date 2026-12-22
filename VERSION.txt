@@ -1,3 +1,7 @@
+MIN WORKS v139 - 링크 미리보기 그림 새 로고 (2026-12-22)
+- share-min-works-building.png(본판·직원 접속 안내), share-min-works-plus-building.png(플러스). 파일 이름을 바꿔 새 그림을 다시 읽게 함
+- 버전: 바뀐 파일 ?v=v139, sw.js CACHE min-works-v139-share, 플러스 CACHE min-works-plus-standalone-v139
+
 MIN WORKS v138 - 새 건물 로고 앱 아이콘 (2026-12-22)
 - 본판 흰 바탕(min-works-building-*), 플러스 검정 바탕(plus-icon-building-*). 파일 이름을 바꿔 크롬이 새 아이콘으로 알아보게 함. 예전 파일은 이미 설치된 기기를 위해 남겨 둠
 - 알림 상단바용 단색 아이콘 추가(min-works-badge-96.png)
