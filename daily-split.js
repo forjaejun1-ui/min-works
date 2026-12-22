@@ -32,7 +32,7 @@
     }else if(!split&&docked()){
       viewer.classList.remove('docked','show');home.after(viewer);
     }
-    if(split){document.body.style.setProperty('--daily-gap',getComputedStyle(main).paddingBottom);document.body.style.setProperty('--daily-top',Math.round(view.getBoundingClientRect().top+window.scrollY)+'px');}
+    if(split){document.body.style.setProperty('--daily-bar',list.offsetWidth-list.clientWidth+'px');document.body.style.setProperty('--daily-gap',getComputedStyle(main).paddingBottom);document.body.style.setProperty('--daily-top',Math.round(view.getBoundingClientRect().top+window.scrollY)+'px');}
   }
   function choose(){
     if(!docked())return;
@@ -118,5 +118,6 @@
   new MutationObserver(addSteps).observe(rows,{childList:true});
   document.addEventListener('minworks:summary-refresh',queue);
   list.querySelector('.daily-filter')?.addEventListener('change',queue);
+  [['#refreshDaily','새로고침'],['.all-reports-pdf','현장별 통합 PDF 내보내기']].forEach(([target,title])=>{const button=view.querySelector(target);if(button){button.title=title;button.setAttribute('aria-label',title)}});
   addSteps();queue();
 })();

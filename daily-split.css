@@ -32,13 +32,20 @@ body.ui-v54.mw-compact #dailyListScreen .report-card>.report-pdf-action{grid-col
 
 /* PC 두 칸 */
 body.daily-split #dailyView.active{display:grid;grid-template-columns:minmax(310px,380px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px 24px;height:max(520px,calc(100dvh - var(--daily-top,170px) - var(--daily-gap,24px)))}
-body.daily-split #dailyView>.daily-section-actions{grid-column:2;grid-row:1;margin:0}
-body.daily-split #dailyListScreen{grid-column:1;grid-row:1/3;min-height:0;overflow:auto;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
+/* 버튼은 왼쪽 목록 위에 모으고, 오른쪽 내용은 맨 위부터 시작합니다 */
+body.daily-split #dailyView>.daily-section-actions{display:block;grid-column:1;grid-row:1;min-width:0;margin:0 calc(6px + var(--daily-bar,0px)) 0 0}
+body.ui-v54.daily-split .daily-section-actions .title-actions{display:flex;flex-direction:row;flex-wrap:nowrap;gap:8px;width:100%}
+body.ui-v54.daily-split .daily-section-actions .title-actions button{min-width:0;height:46px;margin:0!important;padding:0 12px;justify-content:center;white-space:nowrap;font-size:14px}
+body.ui-v54.daily-split .daily-section-actions #openDailyEditor{order:1;flex:1 1 auto}
+body.ui-v54.daily-split .daily-section-actions .all-reports-pdf{order:2;flex:0 0 auto;gap:5px;font-size:0!important}
+body.daily-split .daily-section-actions .all-reports-pdf::after{content:'통합 PDF';font-size:14px}
+body.ui-v54.daily-split .daily-section-actions #refreshDaily{order:3;flex:0 0 46px;width:46px;padding:0;gap:0;font-size:0}
+body.daily-split #dailyListScreen{grid-column:1;grid-row:2;min-height:0;overflow:auto;scrollbar-gutter:stable;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}
 body.daily-split .daily-list-tools{position:sticky;top:0;z-index:2;margin:0;padding:0 0 12px;background:#f8f9fb}
 body.daily-split .daily-list-tools>span{display:none}
 body.daily-split .daily-filter{width:100%}
 body.ui-v54.daily-split .daily-filter select{flex:1;width:auto;min-width:0}
-body.daily-split .daily-detail{display:block;grid-column:2;grid-row:2;min-height:0;overflow:auto;border:1px solid var(--ds-line);border-radius:14px;background:#fff;scrollbar-width:thin;overscroll-behavior:contain}
+body.daily-split .daily-detail{display:block;grid-column:2;grid-row:1/3;min-height:0;overflow:auto;border:1px solid var(--ds-line);border-radius:14px;background:#fff;scrollbar-width:thin;overscroll-behavior:contain}
 .daily-detail-empty{margin:0;padding:80px 24px;text-align:center;color:var(--ds-sub);font-size:15px}
 .daily-detail:has(.report-viewer.show) .daily-detail-empty{display:none}
 
