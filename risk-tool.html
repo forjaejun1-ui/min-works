@@ -4962,7 +4962,7 @@ function addTrade(){
 }
 
 
-const APPROVAL_PEOPLE=["서범석 상무","진시운 부장","유재준 부장","김한일 과장","이우성 과장","임수범 대리","손주용 대리"];
+const APPROVAL_PEOPLE=["서범석 상무","진시운 부장","유재준 부장","이우성 과장","임수범 대리","손주용 대리"];
 function approvalSelect(field,current=""){
   if(field==="approverName") return `<input type="text" class="approval-person-select" data-approval-field="approverName" aria-label="안전보건총괄책임자 이름" maxlength="80" placeholder="이름 입력" value="${esc(current)}" oninput="updateApprovalField('approverName',this.value)">`;
   const options=['<option value="">선택</option>',...[...new Set([...APPROVAL_PEOPLE,...(current&&!APPROVAL_PEOPLE.includes(current)?[current]:[])])].map(n=>`<option value="${n}" ${current===n?"selected":""}>${n}</option>`)].join("");
@@ -6449,6 +6449,8 @@ function importJson(ev){
  if(!state.fields)state.fields={};
  // v142: 예전 버전이 모든 기기에 넣던 점검담당자 기본값을 한 번 지웁니다. 이후에는 현장 담당자를 따릅니다.
  if(loadedSchema<74 && state.fields.checkerName==="임수범") state.fields.checkerName="";
+ // 결재란은 목록에서만 고르므로, 목록에서 빠진 사람이 임시저장에 남아 있으면 비웁니다.
+ ["authorName","reviewerName","safetyName","healthName","managerName"].forEach(k=>{if(state.fields[k]&&!APPROVAL_PEOPLE.includes(state.fields[k]))state.fields[k]="";});
  // v6 최초 진입 시 기존 1~전체공정 자동선택 상태만 해제한다.
  if(loadedSchema<40) state.trades.forEach(t=>t.selected=false);
  // v7.0 단일HTML 전공정 위험성평가 재작성:
