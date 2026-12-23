@@ -1,3 +1,7 @@
+MIN WORKS v144 - 패치노트 쪽 나누기 (2026-12-23)
+- 공식 업데이트 목록을 한 쪽 6건씩, 번호 5개와 이전·다음 버튼으로 나눔(qa-board.js showPatchPage)
+- 버전: 바뀐 파일 ?v=v144, sw.js CACHE min-works-v144-patch-pages
+
 MIN WORKS v143 - 현장서류 담당자 선택 목록 정리 (2026-12-23)
 - 위험성평가표 결재란, 안전관리비 작성자·제출자 목록에서 한 명 제외. 작성 중인 서류에 남은 이름은 빈칸으로
 - 버전: 바뀐 파일 ?v=v143, sw.js CACHE min-works-v143-names

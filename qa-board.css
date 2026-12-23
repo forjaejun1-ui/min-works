@@ -58,6 +58,15 @@
 .patch-main>header p{margin:0;color:#6c6d6e;font-size:14.5px;line-height:1.6}
 .patch-main .patch-list{padding:0}
 .patch-plan .qa-plan-edit{margin:4px 0 0 -8px}
+#patchView .patch-item[hidden],.patch-pager[hidden]{display:none}
+.patch-main{scroll-margin-top:12px}
+.patch-pager{display:grid;grid-template-columns:repeat(7,minmax(0,44px));justify-content:center;gap:4px;padding:18px 0 12px}
+.patch-pager button{min-width:0;height:44px;padding:0;border:1px solid #dfe2e6;border-radius:0;background:#fff;color:#3d4147;font:inherit;font-size:15px;font-weight:500;cursor:pointer}
+.patch-pager button:hover:not(:disabled){border-color:#17181a}
+.patch-pager button:focus-visible{outline:2px solid #047835;outline-offset:1px}
+.patch-pager button[aria-current]{border-color:#17181a;background:#17181a;color:#fff}
+.patch-pager button:disabled{opacity:.35;cursor:default}
+.patch-pager small{grid-column:1/-1;margin-top:6px;text-align:center;font-size:13.5px;color:#6c6d6e}
 .qa-done{display:grid;gap:14px;order:-1;min-width:0;align-content:start}
 .qa-done-empty{padding:10px 0 14px;border-top:1px solid #eeeff1}
 .qa-done-tag.working{background:#fdf0d8;color:#8a5a08}

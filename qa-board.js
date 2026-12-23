@@ -213,6 +213,10 @@
 
   /* 패치노트 화면: 왼쪽은 공식 업데이트(patch-notes-current.js + 완료한 계획), 오른쪽은 버그픽스와 업데이트 예정 */
   const patchList = document.querySelector('#patchView .patch-list');
+  const PATCH_PER_PAGE = 6, PATCH_NUMBERS = 5;
+  let patchPage = 1;
+  const patchPager = el('nav','patch-pager');
+  patchPager.setAttribute('aria-label','공식 업데이트 페이지');
   const doneHost = el('aside','qa-done');
   doneHost.setAttribute('aria-label','버그픽스와 업데이트 예정');
   if (patchList) {
@@ -220,7 +224,7 @@
     head.append(el('h3','','공식 업데이트'),el('p','','앱에 적용된 내용입니다.'));
     patchList.before(layout);
     patchList.classList.remove('panel');
-    main.append(head,patchList);
+    main.append(head,patchList,patchPager);
     layout.append(main,doneHost);
   }
   const doneOpen = {};
@@ -271,6 +275,27 @@
       const next=[...patchList.querySelectorAll('.patch-item')].find(node=>(node.querySelector('time')?.dateTime||'')<=date);
       patchList.insertBefore(item,next||null);
     });
+    showPatchPage();
+  }
+  // 공식 업데이트를 한 쪽에 6건씩 보여 줍니다.
+  function showPatchPage() {
+    const items=[...patchList.querySelectorAll('.patch-item')], pages=Math.max(1,Math.ceil(items.length/PATCH_PER_PAGE));
+    patchPage=Math.min(patchPage,pages);
+    items.forEach((item,i)=>{item.hidden=Math.floor(i/PATCH_PER_PAGE)+1!==patchPage});
+    patchPager.hidden=pages<2;
+    const go=(label,page,name)=>{
+      const b=button('',label,()=>{
+        patchPage=page;showPatchPage();
+        (patchPager.querySelector('[aria-current]')||patchPager).focus({preventScroll:true});
+        patchList.closest('.patch-main').scrollIntoView({block:'start'});
+      });
+      b.setAttribute('aria-label',name);b.disabled=page<1||page>pages;
+      if(label===String(patchPage))b.setAttribute('aria-current','page');
+      return b;
+    };
+    const first=Math.max(1,Math.min(patchPage-Math.floor(PATCH_NUMBERS/2),pages-PATCH_NUMBERS+1));
+    const numbers=Array.from({length:Math.min(PATCH_NUMBERS,pages)},(_,i)=>go(String(first+i),first+i,`${first+i}쪽`));
+    patchPager.replaceChildren(go('‹',patchPage-1,'이전 쪽'),...numbers,go('›',patchPage+1,'다음 쪽'),el('small','',`전체 ${items.length}건 · ${pages}쪽 중 ${patchPage}쪽`));
   }
   document.addEventListener('minworks:patch-rendered',()=>renderUpdates(read()));
 
