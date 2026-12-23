@@ -4640,7 +4640,7 @@ function getSelectedTradeLibrary(name){
 
 
 let state = {
-  schemaVersion:73,
+  schemaVersion:74,
   documentId:"main-risk-assessment",
   assessmentType:"initial",
   fields:{},
@@ -6393,7 +6393,6 @@ async function generateAIForAll(){
 
 function markDirty(){
   dirty=true;
-  if(parent!==window) parent.dispatchEvent(new CustomEvent('minworks:risk-input'));
   clearTimeout(saveTimer);
   saveTimer=setTimeout(saveNow,1200);
 }
@@ -6402,11 +6401,13 @@ function snapshot(){
  return JSON.parse(JSON.stringify(state));
 }
 function saveLocal(){
- localStorage.setItem("riskAssessmentSharedHtml",JSON.stringify(state));
+ try{localStorage.setItem("riskAssessmentSharedHtml",JSON.stringify(state));parent.MIN_WORKS_SAFETY_DIRTY=false}
+ catch{parent.MIN_WORKS_SAFETY_DIRTY=true;parent.safetyEngine73?.status('저장공간 부족 · 입력은 화면에만 있습니다. 지금 인쇄하거나 PDF로 저장해 주세요.');return}
  state.lastSavedAt=new Date().toISOString();
  dirty=false;updateStatus("브라우저에 저장됨");
 }
 async function saveNow(){ captureFields(); saveLocal(); }
+window.addEventListener('pagehide',()=>{if(dirty)saveNow()});
 function updateStatus(msg,err=false){
   const status=$id("statusLine");
   const badge=$id("syncBadge");
@@ -6446,9 +6447,8 @@ function importJson(ev){
  // v7.0에서 제외한 공정은 기존 저장 데이터에서도 제거
  state.trades=state.trades.filter(t=>BASE_TRADES.includes(t.name));
  if(!state.fields)state.fields={};
- // v6.7: 기존 문서의 점검담당자 기본값(임수범)을 좌측 설정과 연동.
- // 이번 버전 첫 진입에서만 기본값을 넣고 이후 사용자 수정값은 그대로 보존한다.
- if(loadedSchema<45 && !String(state.fields.checkerName||"").trim()) state.fields.checkerName="임수범";
+ // v142: 예전 버전이 모든 기기에 넣던 점검담당자 기본값을 한 번 지웁니다. 이후에는 현장 담당자를 따릅니다.
+ if(loadedSchema<74 && state.fields.checkerName==="임수범") state.fields.checkerName="";
  // v6 최초 진입 시 기존 1~전체공정 자동선택 상태만 해제한다.
  if(loadedSchema<40) state.trades.forEach(t=>t.selected=false);
  // v7.0 단일HTML 전공정 위험성평가 재작성:
@@ -6462,7 +6462,7 @@ function importJson(ev){
  state.fields.companyName=normalizeCompanyName(state.fields.companyName)||"(주)민커뮤니케이션";
  updateRevisionFromWriteDate(state.fields.writeDate||"");
 
- state.schemaVersion=73;
+ state.schemaVersion=74;
  migrateAndEnrichTrades();
  restoreFields();bindInputs();renderAll();
  setTimeout(async()=>{
@@ -6490,7 +6490,10 @@ window.MIN_WORKS_RISK_TOOL={
   data(){captureFields();clearTimeout(saveTimer);saveLocal();return {...snapshot(),site:state.fields.projectName||'',writeDate:state.fields.writeDate||'',schema:'risk-tool-v8-16R5'}},
   print(){captureFields();saveLocal();renderAll();window.print()},
   validate(){const input=document.querySelector('[data-cover-field="projectName"]');if(input){input.required=true;return input.reportValidity()}return Boolean(String(state.fields.projectName||'').trim())},
-  applyContext(site){if(!site)return;state.fields=state.fields||{};Object.assign(state.fields,{projectName:site.name||'',clientName:site.client||'',workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ '),checkerName:site.manager||state.fields.checkerName||''});clearTimeout(saveTimer);saveLocal();renderAll()}
+  applyContext(site){if(!site)return;state.fields=state.fields||{};
+    /* 같은 현장에서 직접 고친 점검담당자는 두고, 그 밖에는 현장 담당자를 넣습니다. */
+    const f=state.fields,typed=f.projectName===site.name&&f.checkerName&&f.checkerName!==f.checkerLinked;
+    Object.assign(state.fields,{projectName:site.name||'',clientName:site.client||'',workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ '),checkerName:typed?f.checkerName:site.manager||'',checkerLinked:site.manager||''});restoreFields();clearTimeout(saveTimer);saveLocal();renderAll()}
 };
 window.MIN_WORKS_RISK_TOOL.applyContext(parent.MIN_WORKS_DOCUMENT_CONTEXT?.current?.());
 const minWorksResize=()=>{if(parent!==window)parent.postMessage({type:'minworks:risk-height',height:document.body.scrollHeight},location.origin==='null'?'*':location.origin)};

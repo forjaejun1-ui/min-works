@@ -5,7 +5,7 @@ importScripts('/min-works/push-sw.js?v=v138');
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v141-update';
+const CACHE = 'min-works-v142-documents';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -26,7 +26,7 @@ const CORE = [
   './',
   './device-session.js?v=63',
   './mobile-update.css?v=v134',
-  './index.html?v=v141',
+  './index.html?v=v142',
   './app-latest.css?v=v137',
   './ui-foundation.css?v=v134',
   './ui-modern.css?v=v140',
@@ -45,20 +45,20 @@ const CORE = [
   './scroll-line.js?v=v135',
   './plan-theme.css?v=v135',
   './schedule-share.js?v=v134',
-  './app-latest.js?v=v141',
+  './app-latest.js?v=v142',
   './issue-owner-sync.js?v=issues22',
-  './patch-notes-current.js?v=v141',
+  './patch-notes-current.js?v=v142',
   './my-signature.js?v=sign122',
   './qa-board.js?v=patch130',
   './qa-board.css?v=v134',
   './ui-experience.js?v=v136',
   './manifest.webmanifest?v=v138',
   './reader-admin.js?v=v140',
-  './safety-engine.js?v=v134',
+  './safety-engine.js?v=v142',
   './safety-enhancements.js?v=safety124',
   './safety-forms.css?v=v134',
-  './safety-native.js?v=v141',
-  './safety-native.css?v=v134',
+  './safety-native.js?v=v142',
+  './safety-native.css?v=v142',
   './assets/icons/min-works-badge-96.png',
   './assets/icons/min-works-building-180.png',
   './assets/icons/min-works-building-192.png',
@@ -77,7 +77,7 @@ const OPTIONAL = [
   './form-plan.css?v=v134',
   './assets/min-communication-logo.png',
   './training-print.js?v=field109',
-  './document-forms.html?doc=hot-work-permit&v=v134',
+  './document-forms.html?doc=hot-work-permit&v=v142',
   './photo-ledger-theme.css?v=v134',
   './vendor-directory.html?v=v134',
   './vendor-directory.js?v=region106',
@@ -97,16 +97,16 @@ const OPTIONAL = [
   './plus-opening.js?v=v136',
   './plus-theme.css?v=v140',
   './plus-icon-building.svg',
-  './document-forms.html?v=v134',
-  './document-forms.js?v=v134',
+  './document-forms.html?v=v142',
+  './document-forms.js?v=v142',
   './document-forms.css?v=v134',
   './document-tool-theme.css?v=v134',
   './new-hire-print.html?v=v134',
   './worker-pledge-print.html?v=v134',
   './ppe-print.html?v=v134',
   './tbm-tool.html?v=v134',
-  './risk-tool.html?v=v134',
-  './photo-ledger-pro-v1.html?v=v134'
+  './risk-tool.html?v=v142',
+  './photo-ledger-pro-v1.html?v=v142'
 ];
 const ASSETS = CORE.concat(OPTIONAL);
 const NAV_TIMEOUT = 4000;
@@ -149,7 +149,7 @@ async function networkFirst(request, isPage) {
   const cached = await caches.match(request, {ignoreSearch:isPage});
   if (cached) return cached;
   if (isPage) {
-    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v141');
+    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v142');
     if (page) return page;
   }
   return network; // 저장본도 없으면 늦더라도 인터넷 응답을 기다립니다.

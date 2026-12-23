@@ -1120,7 +1120,7 @@ function values(){
  paper.querySelectorAll('[data-key]').forEach(el=>{data[el.dataset.key]=el.type==='checkbox'?el.checked:el.value;});
  return data;
 }
-function saveDraft(){try{localStorage.setItem(storageKey(),JSON.stringify(values()));status.textContent='임시 저장됨 · 현재 브라우저에 저장되었습니다.';}catch{status.textContent='저장공간 부족 · 입력은 화면에 유지됩니다. JSON 백업을 내려받아 주세요.';}}
+function saveDraft(){try{localStorage.setItem(storageKey(),JSON.stringify(values()));window.MIN_WORKS_SAFETY_DIRTY=false;status.textContent='임시 저장됨 · 현재 브라우저에 저장되었습니다.';}catch{window.MIN_WORKS_SAFETY_DIRTY=true;status.textContent='저장공간 부족 · 입력은 화면에만 있습니다. 지금 인쇄하거나 PDF로 저장해 주세요.';}}
 function restoreDraft(){
  let draft={};try{draft=JSON.parse(localStorage.getItem(storageKey())||'{}')}catch{}
  paper.querySelectorAll('[data-key]').forEach(el=>{
@@ -1440,11 +1440,11 @@ render=function(){
  root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor');
  const editable=formIds.includes(currentId);
  root.querySelector('[data-safety-id="pageTitle"]').textContent=DOC_MAP[currentId].title;
- paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=v134" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=v134" style="display:block;width:100%;height:1140px;border:0"></iframe>';
- ['saveBtn','newBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=!editable);
+ paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=v142" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=v134" style="display:block;width:100%;height:1140px;border:0"></iframe>';
+ ['newBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=!editable);
  ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
  root.querySelector('[data-safety-id="printBtn"]').hidden=false;
- root.querySelector('[data-safety-id="mode"]').textContent=editable?'직접 작성 · 서류 저장 · 인쇄 / PDF':'현장 담당자 입력 · A4 인쇄';
+ root.querySelector('[data-safety-id="mode"]').textContent=editable?'직접 작성 · 자동 임시저장 · 인쇄 / PDF':'현장 담당자 입력 · A4 인쇄';
  root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:!editable}}));return;
  }
 
@@ -1453,7 +1453,7 @@ render=function(){
  root.classList.remove('risk-tool-editor','tbm-tool-editor');
  root.querySelector('[data-safety-id="pageTitle"]').textContent='신규채용자 교육';
  paper.innerHTML='<iframe title="신규채용자 교육 출력 양식" src="new-hire-print.html?v=v134" style="display:block;width:100%;height:1120px;border:0"></iframe>';
- ['saveBtn','newBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
+ ['newBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
  root.querySelector('[data-safety-id="printBtn"]').hidden=false;
  root.querySelector('[data-safety-id="mode"]').textContent='현장 담당자 입력 · A4 인쇄';
  root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:true}}));return;
@@ -1461,8 +1461,8 @@ render=function(){
 
  if(currentId==='risk-assessment'){
   root.classList.add('risk-tool-editor');root.classList.remove('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='위험성평가표';
-  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v134" style="display:block;width:100%;height:1600px;border:0"></iframe>';
-  ['saveBtn','newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
+  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v142" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  ['newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='위험성평가표 · 자동 임시저장';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;
@@ -1471,15 +1471,15 @@ render=function(){
  if(currentId==='photo-ledger-pro-v1'){
   root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor','document-form-editor');
   root.querySelector('[data-safety-id="pageTitle"]').textContent='사진대지 작성';
-  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=v134" style="display:block;width:100%;height:1900px;border:0"></iframe>';
-  ['saveBtn','newBtn','printBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
+  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=v142" style="display:block;width:100%;height:1900px;border:0"></iframe>';
+  ['newBtn','printBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='사진 등록 · 사진대지 편집 · PDF 출력';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;
  }
  if(currentId==='tbm-minutes'){
   root.classList.add('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='TBM 일지';
   paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=v134" style="display:block;width:100%;height:1600px;border:0"></iframe>';
-  ['saveBtn','newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
+  ['newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='TBM 회의록 · 자동 임시저장';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;
@@ -1491,7 +1491,6 @@ render=function(){
  [...new Set(Array.from(document.querySelectorAll('[data-site-row]')).map(e=>e.dataset.siteRow))].filter(Boolean).forEach(name=>{const option=document.createElement('option');option.value=name;list.append(option)});paper.append(list);
  paper.querySelectorAll('input[data-key]').forEach(el=>{if(/^(site|siteName|sc_site|sc_siteName|sc_project)$/.test(el.dataset.key))el.setAttribute('list','safetyNativeSites')});
  const preview=Boolean(DOC_MAP[currentId].previewOnly);
- root.querySelector('[data-safety-id="saveBtn"]').hidden=preview;
  root.querySelector('[data-safety-id="newBtn"]').hidden=preview;
  root.querySelector('[data-safety-id="resetBtn"]').hidden=preview;
  root.querySelector('[data-safety-id="exportBtn"]').hidden=preview;

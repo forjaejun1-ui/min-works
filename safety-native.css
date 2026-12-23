@@ -116,9 +116,7 @@
 /* DOCS 19: field workflow uses immediate print/PDF only. */
 #safetyEditor .original-status,
 #safetyEditor .original-upload,
-#safetyEditor [data-original-download],
-#safetyEditor [data-safety-history-toggle],
-#safetyEditor .safety-history{display:none!important}
+#safetyEditor [data-original-download]{display:none!important}
 
 .tbm-tool-editor .paper{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;max-width:none!important}.tbm-tool-editor .paper::before{display:none!important}.tbm-tool-editor .safety-toolbar .original-status,.tbm-tool-editor .safety-toolbar .original-upload,.tbm-tool-editor .safety-toolbar [data-original-download]{display:none!important}
 

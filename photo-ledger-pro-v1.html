@@ -579,6 +579,7 @@ body{padding-left:228px;padding-top:76px}
 .crop-frame{
   width:90%;
   max-height:90%;
+  box-sizing:content-box;
   background:#ffffff;
   border:2.5px solid #047835;
   box-shadow:0 8px 30px rgba(0,0,0,.25);
@@ -1340,23 +1341,24 @@ function photoUrl(p,thumb=false){
   return a?(thumb?(a.thumbUrl||a.url):a.url):'';
 }
 
+/* 인쇄되는 사진 칸의 실제 가로:세로 비율. 대지 여백·제목·설명 칸 크기를 바꾸면 다시 재서 맞춰야 편집한 모습과 인쇄가 같습니다. */
 function getLayoutSlotAspect(layout=4){
   layout = Number(layout);
   if(state.project.printOrientation==='portrait'){
     if(layout === 1) return 170 / 210;
     if(layout === 2) return 170 / 96;
-    if(layout === 6) return 82.5 / 61;
+    if(layout === 6) return 1.357;
     return 82.5 / 96;
   }
-  if(layout === 1) return 267 / 167;
-  if(layout === 2) return 129.5 / 167;
-  if(layout === 6) return 84 / 81.5;
-  return 129.5 / 81.5;
+  if(layout === 1) return 1.852;
+  if(layout === 2) return .909;
+  if(layout === 6) return 1.292;
+  return 2.037;
 }
 
 function calcImageStyle(p, frameAspect = 1.589){
   const imgAspect = (p.width && p.height) ? (p.width / p.height) : 1.333;
-  const fit = p.fitMode || 'cover';
+  const fit = p.fitMode || 'contain';
   const x = p.x || 0;
   const y = p.y || 0;
   const z = p.zoom || 1;
@@ -1721,12 +1723,13 @@ function openPhotoEditor(id){
   curEditorAspect = getLayoutSlotAspect(currentLayout);
 
   $('cropFrame').style.aspectRatio = String(curEditorAspect);
+  $('cropFrame').style.width = `min(90%, ${Math.round(360*curEditorAspect)}px)`;
 
   const im = $('editorImage');
   im.onload = () => updateEditorPreview();
   im.src = photoUrl(p);
 
-  $('editFit').value=p.fitMode||'cover';
+  $('editFit').value=p.fitMode||'contain';
   $('editZoom').value=p.zoom||1;
   $('editX').value=p.x||0;
   $('editY').value=p.y||0;
@@ -1848,7 +1851,7 @@ $('rotateRightBtn').onclick=()=>{
 };
 
 $('resetCropBtn').onclick=()=>{
-  $('editFit').value='cover';
+  $('editFit').value='contain';
   $('editZoom').value=1;
   $('editX').value=0;
   $('editY').value=0;
@@ -2102,9 +2105,8 @@ function pageHtml(page,index){
     }
     const txtParts=[p.space,p.trade].filter(Boolean).join(' · ');
     const slotStage=p.stage!=='unclassified'&&STAGES[p.stage]?STAGES[p.stage].label:'';
-    const displayPhoto = {...p,fitMode:'contain',x:0,y:0,zoom:1};
     slots.push(`<div class="slot" data-slot-idx="${i}" data-photo-id="${p.id}" draggable="true" title="더블클릭: 위치 맞춤 편집 | 드래그: 다른 슬롯으로 이동">
-      <div class="frame"><img src="${photoUrl(p)}" style="${calcImageStyle(displayPhoto, slotAspect)}" alt=""></div>
+      <div class="frame"><img src="${photoUrl(p)}" style="${calcImageStyle(p, slotAspect)}" alt=""></div>
       <div class="caption">
         <span class="num">${numLabel}</span>
         <span class="txt">${slotStage?`<b class="stage-tag">${esc(slotStage)}</b>`:''}${esc(txtParts||(slotStage?'':'미지정'))}</span>
@@ -2230,8 +2232,7 @@ function renderPreview(){
       const id = pg.photoIds[s];
       const p = id ? photosById.get(id) : null;
       if(p){
-        const thumbPhoto = {...p,fitMode:'contain',x:0,y:0,zoom:1};
-        slotsThumb.push(`<div class="page-thumb-cell" style="aspect-ratio:${slotAspect}"><img src="${photoUrl(p,true)}" style="${calcImageStyle(thumbPhoto, slotAspect)}"></div>`);
+        slotsThumb.push(`<div class="page-thumb-cell" style="aspect-ratio:${slotAspect}"><img src="${photoUrl(p,true)}" style="${calcImageStyle(p, slotAspect)}"></div>`);
       } else {
         slotsThumb.push(`<div class="page-thumb-cell empty" style="aspect-ratio:${slotAspect}"></div>`);
       }

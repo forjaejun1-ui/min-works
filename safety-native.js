@@ -6,9 +6,9 @@
     if(!view||document.querySelector('#safetyEditor'))return;
     const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const editor=document.createElement('section');editor.id='safetyEditor';editor.dataset.docPanel='safety';editor.hidden=true;
-    editor.innerHTML=`<header class="safety-editor-header"><button type="button" class="safety-back" data-safety-back>← 서류 목록</button><div class="safety-title-row"><div><h2 data-safety-id="pageTitle"></h2><p data-safety-id="mode"></p></div><div class="safety-primary-actions"><button type="button" data-safety-id="newBtn">새 문서</button><button type="button" class="primary" data-safety-id="saveBtn">서류 저장</button></div></div><div class="safety-toolbar"><button type="button" data-safety-id="printBtn">인쇄 / PDF</button><button type="button" class="primary" data-safety-id="printAllBtn" hidden>전체 PDF 출력</button><button type="button" data-safety-id="excelBtn">Excel 원본 양식</button><button type="button" data-safety-id="pdfBtn" hidden>PDF 다운로드</button><div hidden><button data-safety-id="exportBtn"></button><button data-safety-id="resetBtn"></button></div><span class="original-status">원본 없음</span><label class="original-upload">원본 파일 등록<input type="file" data-original-upload hidden></label><button type="button" data-original-download disabled>원본 다운로드</button><button type="button" data-safety-history-toggle>저장 문서</button></div><div data-safety-id="status" class="safety-save-status" role="status"></div><div class="safety-history" hidden></div></header><section class="safety-context-bar" data-safety-context><label><span>현장</span><select data-document-site><option value="">현장 선택</option></select></label><div><span>담당자</span><b data-context-manager>미등록</b></div><div><span>공사기간</span><b data-context-period>미등록</b></div><div><span>발주처</span><b data-context-client>미등록</b></div><div><span>공사금액</span><b data-context-amount>미등록</b></div></section><article class="paper" data-safety-id="paper"></article>`;
+    editor.innerHTML=`<header class="safety-editor-header"><button type="button" class="safety-back" data-safety-back>← 서류 목록</button><div class="safety-title-row"><div><h2 data-safety-id="pageTitle"></h2><p data-safety-id="mode"></p></div><div class="safety-primary-actions"><button type="button" data-safety-id="newBtn">새 문서</button></div></div><div class="safety-toolbar"><button type="button" class="primary" data-safety-id="printBtn">인쇄 / PDF</button><button type="button" class="primary" data-safety-id="printAllBtn" hidden>전체 PDF 출력</button><button type="button" data-safety-id="excelBtn">Excel 원본 양식</button><button type="button" data-safety-id="pdfBtn" hidden>PDF 다운로드</button><div hidden><button data-safety-id="exportBtn"></button><button data-safety-id="resetBtn"></button></div><span class="original-status">원본 없음</span><label class="original-upload">원본 파일 등록<input type="file" data-original-upload hidden></label><button type="button" data-original-download disabled>원본 다운로드</button></div><div data-safety-id="status" class="safety-save-status" role="status"></div></header><section class="safety-context-bar" data-safety-context><label><span>현장</span><select data-document-site><option value="">현장 선택</option></select></label><div><span>담당자</span><b data-context-manager>미등록</b></div><div><span>공사기간</span><b data-context-period>미등록</b></div><div><span>발주처</span><b data-context-client>미등록</b></div><div><span>공사금액</span><b data-context-amount>미등록</b></div></section><article class="paper" data-safety-id="paper"></article>`;
     view.append(editor);
-    const engine=window.MIN_WORKS_SAFETY_ENGINE(editor);/* TBM·사진대지는 스스로 저장하고 '서류 저장' 버튼이 없으므로 저장 안 됨 표시를 남기지 않습니다. */const selfSaving=()=>['tbm-minutes','photo-ledger-pro-v1'].includes(engine.current());editor.addEventListener('input',()=>{if(!selfSaving())window.MIN_WORKS_SAFETY_DIRTY=true;});
+    const engine=window.MIN_WORKS_SAFETY_ENGINE(editor);/* 서류는 쓰는 대로 이 기기에 임시저장됩니다. MIN_WORKS_SAFETY_DIRTY는 임시저장에 실패했을 때만 켜집니다. */
     window.safetyEngine73=engine;
     const context=window.MIN_WORKS_DOCUMENT_CONTEXT,siteSelect=editor.querySelector('[data-document-site]');
     const renderContext=site=>{const sites=context?.sites?.()||[],previous=site?.name||siteSelect.value||context?.current?.()?.name||'';siteSelect.innerHTML='<option value="">현장 선택</option>'+sites.map(item=>'<option value="'+esc(item.name)+'">'+esc(item.name)+'</option>').join('');siteSelect.value=previous;const current=sites.find(item=>item.name===siteSelect.value)||null;editor.querySelector('[data-context-manager]').textContent=current?.manager||'미등록';editor.querySelector('[data-context-period]').textContent=current?.start||current?.end?[current?.start||'미등록',current?.end||'미등록'].join(' ~ '):'미등록';editor.querySelector('[data-context-client]').textContent=current?.client||'미등록';editor.querySelector('[data-context-amount]').textContent=context?.formatAmount?.(current?.amount)||'미등록';return current};
@@ -17,13 +17,10 @@
     editor.addEventListener('load',event=>{if(event.target.tagName==='IFRAME')applyContext(renderContext(context?.current?.()))},true);
     window.addEventListener('minworks:document-context-changed',event=>{const site=renderContext(event.detail);applyContext(site)});
     renderContext(context?.current?.());
-    window.addEventListener('minworks:risk-input',()=>{if(engine.current()==='risk-assessment')window.MIN_WORKS_SAFETY_DIRTY=true;});
     window.addEventListener('message',event=>{const frame=editor.querySelector('#riskToolFrame');if(event.origin===location.origin&&event.source===frame?.contentWindow&&event.data?.type==='minworks:risk-height'){const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)frame.style.height=Math.min(60000,Math.max(600,height))+'px';}});
     window.addEventListener('message',event=>{const frame=editor.querySelector('#tbmToolFrame');if(event.origin===location.origin&&event.source===frame?.contentWindow&&event.data?.type==='minworks:tbm-height'){const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)frame.style.height=Math.min(30000,Math.max(600,height))+'px';}});
     window.addEventListener('message',event=>{const frame=editor.querySelector('#photoLedgerFrame');if(event.origin===location.origin&&event.source===frame?.contentWindow&&event.data?.type==='minworks:photo-ledger-height'){const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)frame.style.height=Math.min(60000,Math.max(900,height))+'px';}});
-    window.addEventListener('minworks:form-input',()=>{if(editor.querySelector('#documentFormFrame'))window.MIN_WORKS_SAFETY_DIRTY=true;});
  window.addEventListener('message',event=>{const frame=editor.querySelector('#documentFormFrame');if(event.origin===location.origin&&event.source===frame?.contentWindow&&event.data?.type==='minworks:form-height'){const height=Number(event.data.height);if(Number.isFinite(height)&&height>0)frame.style.height=Math.min(30000,Math.max(600,height+10))+'px';}});
- const docs=engine.documents;
     const costItems=[{page:1,title:'안전관리비 내역'},{page:2,title:'항목별 내역'},{page:4,title:'항목별 사진'},{page:3,title:'세금계산서·거래명세표'}];
     const groups=[
       {title:'위험성평가',items:[{id:'risk-assessment',title:'위험성평가표'}]},
@@ -42,7 +39,7 @@
     const icon=id=>id==='tbm-minutes'?'people':id==='photo-ledger-pro-v1'?'photo':id==='safety-cost-statement'?'receipt':id.includes('permit')?'permit':'document';
     const attrs=item=>'data-safety-doc="'+item.id+'"'+(item.page?' data-safety-page="'+item.page+'"':'');
     const gallery=document.querySelector('.document-category-grid');gallery.className='safety-library';
-    const card=item=>'<button type="button" '+attrs(item)+'><span class="safety-doc-icon" aria-hidden="true">'+glyph(icon(item.id))+'</span><div><b>'+item.title+'</b><small>'+(item.id==='tbm-minutes'?'바로 작성 · 인쇄':item.id==='photo-ledger-pro-v1'?'사진 편집 · PDF 출력':['new-hire-training','worker-safety-pledge','ppe-register'].includes(item.id)?'담당자 입력 · 인쇄':'작성 · 저장')+'</small></div><span class="safety-card-arrow" aria-hidden="true">→</span></button>';
+    const card=item=>'<button type="button" '+attrs(item)+'><span class="safety-doc-icon" aria-hidden="true">'+glyph(icon(item.id))+'</span><div><b>'+item.title+'</b><small>'+(item.id==='tbm-minutes'?'바로 작성 · 인쇄':item.id==='photo-ledger-pro-v1'?'사진 편집 · PDF 출력':['new-hire-training','worker-safety-pledge','ppe-register'].includes(item.id)?'담당자 입력 · 인쇄':'작성 · 인쇄')+'</small></div><span class="safety-card-arrow" aria-hidden="true">→</span></button>';
     gallery.innerHTML='<section class="safety-daily-section"><div class="safety-document-grid">'+card({id:'tbm-minutes',title:'TBM 일지'})+card({id:'photo-ledger-pro-v1',title:'사진대지 작성'})+'</div><p>TBM 작성 및 현장 사진대지 제작</p></section>'+groups.map(g=>'<section><h3>'+g.title+'</h3><div class="safety-document-grid">'+g.items.map(card).join('')+'</div></section>').join('');
     const submenu=document.querySelector('.nav-submenu');
     const navItem=item=>'<button class="nav-subgroup" type="button" '+attrs(item)+'><span class="safety-doc-icon" aria-hidden="true">'+glyph(icon(item.id))+'</span><b>'+item.title+'</b></button>';
@@ -53,28 +50,18 @@
     document.querySelectorAll('.tbm-quick').forEach(b=>b.remove());
     const pageHead=view.querySelector('.sample-page-head');pageHead.querySelector('.sample-badge')?.remove();
     pageHead.querySelector('p:not(.eyebrow)').textContent='서류를 선택하면 바로 작성할 수 있습니다.';
-    const recordsKey='SafetyRecordsV1', editingKey='SafetyEditingV1';
-    const read=()=>{const rows=JSON.parse(localStorage.getItem(recordsKey)||'[]');if(!Array.isArray(rows))throw Error('저장 문서 형식 오류');return rows};
-    let editing={};try{editing=JSON.parse(localStorage.getItem(editingKey)||'{}')}catch{}
-    const history=editor.querySelector('.safety-history');
-    function list(){
-      try{const rows=read().filter(r=>r.documentId===engine.current()).sort((a,b)=>b.updatedAt.localeCompare(a.updatedAt));
-        editor.querySelector('[data-safety-history-toggle]').textContent=`저장 문서 ${rows.length}`;
-        history.innerHTML=rows.length?rows.map(r=>`<button type="button" data-safety-record="${esc(r.id)}"><b>${esc(r.site||'현장명 미입력')}</b><span>${esc(r.date||r.updatedAt.slice(0,10))}</span><small>${esc(r.title)}</small></button>`).join(''):'<p>저장된 문서가 없습니다. 작성 후 ‘서류 저장’을 눌러 보관하세요.</p>';
-      }catch{history.textContent='저장 문서를 읽지 못했습니다. 기존 자료는 유지됩니다.'}
-    }
     function hidePanels(){view.querySelectorAll('[data-doc-panel]').forEach(p=>p.hidden=true)}
     function shell(){window.showView('documents');document.querySelector('.nav-cluster')?.classList.add('open');document.querySelector('.nav-parent')?.setAttribute('aria-expanded','true')}
     function syncCost(){
       const isCost=engine.current()==='safety-cost-statement';
       editor.classList.toggle('safety-cost-editor',isCost);
-      editor.querySelector('[data-safety-id="printAllBtn"]').hidden=!isCost;
+      editor.querySelector('[data-safety-id="printAllBtn"]').hidden=!isCost;editor.querySelector('[data-safety-id="printBtn"]').classList.toggle('primary',!isCost);
       if(isCost){const item=costItems.find(x=>x.page===engine.costPage());editor.querySelector('[data-safety-id="pageTitle"]').textContent=item.title;editor.querySelector('[data-safety-id="paper"]').dataset.printTitle=item.title;}
       document.querySelectorAll('[data-safety-doc]').forEach(b=>b.classList.toggle('selected',b.dataset.safetyDoc===engine.current()&&(!isCost||Number(b.dataset.safetyPage)===engine.costPage())));
     }
     function setNavGroup(section,open){if(!section)return;section.classList.toggle('open',open);section.querySelector('.safety-nav-group-toggle')?.setAttribute('aria-expanded',String(open));const items=section.querySelector('.safety-nav-group-items');if(items)items.hidden=!open}
     function revealNavGroup(id,page){const candidates=[...submenu.querySelectorAll('[data-safety-doc="'+id+'"]')];const selected=id==='safety-cost-statement'?candidates.find(b=>Number(b.dataset.safetyPage)===Number(page||1)):candidates[0];setNavGroup(selected?.closest('.safety-nav-section'),true)}
-    function open(id,page){shell();hidePanels();gallery.hidden=true;pageHead.hidden=true;editor.hidden=false;history.hidden=true;if(engine.current()!==id||!editor.querySelector('[data-safety-id="paper"]').children.length)engine.open(id);if(id==='safety-cost-statement')engine.goCostPage(Number(page)||1);revealNavGroup(id,page);syncCost();list();const site=renderContext(context?.current?.());setTimeout(()=>applyContext(site),0);window.scrollTo({top:0,behavior:'smooth'});}
+    function open(id,page){shell();hidePanels();gallery.hidden=true;pageHead.hidden=true;editor.hidden=false;if(engine.current()!==id||!editor.querySelector('[data-safety-id="paper"]').children.length)engine.open(id);if(id==='safety-cost-statement')engine.goCostPage(Number(page)||1);revealNavGroup(id,page);syncCost();const site=renderContext(context?.current?.());setTimeout(()=>applyContext(site),0);window.scrollTo({top:0,behavior:'smooth'});}
     function home(){shell();hidePanels();gallery.hidden=false;pageHead.hidden=false;document.querySelectorAll('[data-safety-doc]').forEach(b=>b.classList.remove('selected'));}
     document.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
@@ -82,35 +69,16 @@
       else if(b.matches('.safety-nav-group-toggle')){e.preventDefault();e.stopImmediatePropagation();const section=b.closest('.safety-nav-section');setNavGroup(section,!section.classList.contains('open'))}
       else if(b.matches('.nav-parent[data-view="documents"]')){e.preventDefault();e.stopImmediatePropagation();const cluster=b.closest('.nav-cluster');const wasOpen=cluster?.classList.contains('open');if(!wasOpen)home();cluster?.classList.toggle('open',!wasOpen);b.setAttribute('aria-expanded',String(!wasOpen));}
       else if(b.matches('[data-view="documents"],[data-safety-back]')){e.preventDefault();e.stopImmediatePropagation();home()}
-      else if(b.dataset.safetyRecord){
-        e.preventDefault();try{const row=read().find(r=>r.id===b.dataset.safetyRecord);if(!row)return;engine.restore(row.snapshot);editing[engine.current()]=row.id;localStorage.setItem(editingKey,JSON.stringify(editing));history.hidden=true;engine.status('저장 문서를 열었습니다. 수정 후 저장하면 이 문서가 갱신됩니다.');}catch{engine.status('문서를 열지 못했습니다. 현재 입력은 유지됩니다.')}
-      }
     },true);
-    editor.addEventListener('safety-render',()=>{list();syncCost()});
+    editor.addEventListener('safety-render',syncCost);
     editor.addEventListener('safety-cost-page',syncCost);
-    editor.querySelector('[data-safety-history-toggle]').addEventListener('click',()=>{list();history.hidden=!history.hidden});
-    editor.querySelector('[data-safety-id="saveBtn"]').addEventListener('click',async()=>{
-      const saveButton=editor.querySelector('[data-safety-id="saveBtn"]');if(saveButton.disabled)return;saveButton.disabled=true;const previous=localStorage.getItem(recordsKey);
-      try{
-        if(editor.querySelector('#documentFormFrame')){const api=editor.querySelector('#documentFormFrame').contentWindow?.MIN_WORKS_FORM_TOOL;if(!api)throw Error('서류를 불러오는 중입니다.');if(!api.validate())return;}
-        if(engine.current()==='risk-assessment'){const api=editor.querySelector('#riskToolFrame')?.contentWindow?.MIN_WORKS_RISK_TOOL;if(!api)throw Error('위험성평가표를 불러오는 중입니다.');if(!api.validate())throw Error('공사명을 입력해 주세요.');}
-        if(engine.current()==='tbm-minutes'){const api=editor.querySelector('#tbmToolFrame')?.contentWindow?.MIN_WORKS_TBM_TOOL;if(!api)throw Error('TBM 양식을 불러오는 중입니다.');if(!api.validate())return;}
-        const inputs=[...editor.querySelectorAll('input[required],select[required],textarea[required]')];if(inputs.some(e=>!e.reportValidity()))return;
-        const data=engine.data(), rows=read(), documentId=engine.current();
-        const id=editing[documentId]||crypto.randomUUID();
-        const row={id,documentId,title:docs.find(d=>d.id===documentId).title,site:data.site||data.siteName||data.sc_project||'',date:data.writeDate||data.workDate||data.date||data.sc_yearMonth||'',updatedAt:new Date().toISOString(),snapshot:engine.snapshot()};
-        const i=rows.findIndex(r=>r.id===id);if(i<0)rows.push(row);else rows[i]=row;
-        localStorage.setItem(recordsKey,JSON.stringify(rows));await window.MIN_WORKS_CLOUD.saveNow();window.MIN_WORKS_SAFETY_DIRTY=false;editing[documentId]=id;
-        localStorage.setItem(editingKey,JSON.stringify(editing));list();engine.status('저장 완료 · 회사 자료에 보관되었습니다.');
-      }catch(error){if(previous===null)localStorage.removeItem(recordsKey);else localStorage.setItem(recordsKey,previous);engine.status('저장 실패 · 작성내용은 임시저장에 남아 있습니다. '+error.message)}finally{saveButton.disabled=false}
-    });
     editor.querySelector('[data-safety-id="newBtn"]').addEventListener('click',()=>{
-      if(!confirm('현재 입력을 비우고 새 문서를 시작할까요? 필요한 내용은 서류 저장 또는 JSON 백업으로 먼저 보관해 주세요.'))return;
-      try{engine.fresh();delete editing[engine.current()];localStorage.setItem(editingKey,JSON.stringify(editing));engine.status('새 문서 · 현장을 선택하고 작성해 주세요.')}catch{engine.status('새 문서를 만들지 못했습니다.')}
+      if(!confirm('현재 입력을 비우고 새 문서를 시작할까요? 필요한 서류는 먼저 인쇄하거나 PDF로 저장해 주세요.'))return;
+      try{engine.fresh();engine.status('새 문서 · 현장을 선택하고 작성해 주세요.')}catch{engine.status('새 문서를 만들지 못했습니다.')}
     });
     const help=document.createElement('article');help.className='help-card static';help.innerHTML='<span class="safety-doc-icon">'+glyph('document')+'</span><div><h3>안전서류 작성·출력</h3><p>현장서류에서 원하는 서류를 바로 선택하세요. 매일 사용하는 TBM 일지는 맨 위에 강조되어 있습니다. 현장명을 선택하면 담당자·공사기간·발주처·공사금액이 연결됩니다. 필요한 내용을 작성한 뒤 인쇄/PDF로 바로 출력하세요. 왼쪽 메뉴는 TBM 일지, 교육 서류, 각종 허가서, 산업안전보건관리비 순서입니다. 안전관리비는 안전관리비 내역·항목별 내역·항목별 사진·세금계산서와 거래명세표의 네 메뉴로 구성되며 모두 A4 가로로 출력됩니다. 사진대지 작성은 프로젝트 기본정보에서 현장을 불러오고 사진을 추가해 A4 가로 4장형 또는 세로 6장형으로 출력합니다.</p></div>';document.querySelector('.help-grid').append(help);
-    document.querySelectorAll('.help-card').forEach(card=>{if(card.querySelector('h3')?.textContent==='TBM 일지 작성'){card.querySelector('p').textContent='현장서류 맨 위의 TBM 일지를 열어 공정 이름을 누르거나 검색하세요. 여러 공정을 선택하고 내용을 작성한 뒤 인쇄하기를 누르면 됩니다. 별도 서류 저장 메뉴는 표시하지 않습니다.'}});
-    help.querySelector('p').textContent+=' 신규채용자 교육, 근로자 안전 서약서, 개인보호구 지급대장은 현장 담당자를 입력해 출력하고 근로자 정보와 서명은 수기로 작성합니다. MSDS와 화기·말비계·고소작업허가서는 항목 입력 후 서류 저장으로 보관합니다. MSDS 사진은 두 장 등록·교체·삭제할 수 있습니다. 출력 미리보기에서 입력 내용을 확인하고 인쇄/PDF를 누르세요. 입력량이 많으면 다음 페이지로 이어질 수 있습니다.';
+    document.querySelectorAll('.help-card').forEach(card=>{if(card.querySelector('h3')?.textContent==='TBM 일지 작성'){card.querySelector('p').textContent='현장서류 맨 위의 TBM 일지를 열어 공정 이름을 누르거나 검색하세요. 여러 공정을 선택하고 내용을 작성한 뒤 인쇄하기를 누르면 됩니다.'}});
+    help.querySelector('p').textContent+=' 신규채용자 교육, 근로자 안전 서약서, 개인보호구 지급대장은 현장 담당자를 입력해 출력하고 근로자 정보와 서명은 수기로 작성합니다. MSDS와 화기·말비계·고소작업허가서는 항목 입력 후 인쇄하거나 PDF로 저장해 보관합니다. 작성 중인 내용은 이 기기에 자동으로 임시저장됩니다. MSDS 사진은 두 장 등록·교체·삭제할 수 있습니다. 출력 미리보기에서 입력 내용을 확인하고 인쇄/PDF를 누르세요. 입력량이 많으면 다음 페이지로 이어질 수 있습니다.';
     hidePanels();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
