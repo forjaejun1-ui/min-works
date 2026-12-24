@@ -5,7 +5,8 @@ if(!titles[id]){document.querySelector('#form').textContent='서류를 선택해
 const key='SafetyV27:Form06:'+id,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let draft={};try{draft=JSON.parse(localStorage.getItem(key)||'{}')}catch{};let photos=draft.photos||{};
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-function field(k,label,type='text',def=''){const val=k in draft?draft[k]:def;const attrs=`data-key="${k}" aria-label="${esc(label)}"`;return (type==='textarea'?`<textarea ${attrs} rows="2">${esc(val)}</textarea>`:`<input ${attrs} type="${type}" value="${esc(val)}" ${k==='site'?'list="sites" required':''} ${['writer','teacher'].includes(k)?'list="people"':''} ${type==='number'?'min="0"':''}>`)+`<span class="print-value"></span>`;}
+const defaults={};
+function field(k,label,type='text',def=''){defaults[k]=def;const val=k in draft?draft[k]:def;const attrs=`data-key="${k}" aria-label="${esc(label)}"`;return (type==='textarea'?`<textarea ${attrs} rows="2">${esc(val)}</textarea>`:`<input ${attrs} type="${type}" value="${esc(val)}" ${k==='site'?'list="sites" required':''} ${['writer','teacher'].includes(k)?'list="people"':''} ${type==='number'?'min="0"':''}>`)+`<span class="print-value"></span>`;}
 const pair=(rows)=>`<table class="pair">${rows.map(r=>`<tr>${r.map(([k,l,t,v])=>`<th>${l}</th><td>${field(k,l,t,v)}</td>`).join('')}</tr>`).join('')}</table>`;
 const area=(k,label,def='')=>`<h2>${label}</h2><table><tr><td>${field(k,label,'textarea',def)}</td></tr></table>`;
 const sign=k=>`<div class="signcell">${field(k,k==='teacher'?'교육담당자':k)}<small>(서명)</small></div>`;
@@ -60,8 +61,11 @@ function fitHotWork() {
   if(scale<.8) sheet.style.removeProperty('--permit-print-scale');
   if(!preview) document.body.classList.remove('print-preview');
 }
-function mirrors(){root.querySelectorAll('[data-key]').forEach(el=>{const span=el.nextElementSibling;if(span?.classList.contains('print-value'))span.textContent=el.value;if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=Math.max(30,el.scrollHeight)+'px'}})}
-function data(){const v={schema:'document-form06',photos};root.querySelectorAll('[data-key]').forEach(el=>v[el.dataset.key]=el.value);return v;}
+const printText=el=>el.dataset.key==='projectAmount'&&/^\d+$/.test(el.value)?Number(el.value).toLocaleString('ko-KR'):el.type==='datetime-local'?el.value.replace('T',' '):el.value;
+function mirrors(){root.querySelectorAll('[data-key]').forEach(el=>{const span=el.nextElementSibling;if(span?.classList.contains('print-value'))span.textContent=printText(el);if(el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=Math.max(30,el.scrollHeight)+'px'}})}
+/* owner: 이 서류를 쓰기 시작한 현장, linked: 현장 정보에서 넣은 값(직접 고친 칸을 가려내는 데 씁니다). */
+let owner=draft.owner||draft.site||'',linked=draft.linked||null;
+function data(){const v={schema:'document-form06',photos,owner,linked};root.querySelectorAll('[data-key]').forEach(el=>v[el.dataset.key]=el.value);return v;}
 function persist(){try{localStorage.setItem(key,JSON.stringify(data()));parent.MIN_WORKS_SAFETY_DIRTY=false;document.querySelector('#notice').textContent='';return true}catch{parent.MIN_WORKS_SAFETY_DIRTY=true;document.querySelector('#notice').textContent='저장공간이 부족합니다. 사진 수 또는 크기를 줄이거나 지금 인쇄해 주세요.';return false}}
 function showPhotos(){[0,1].forEach(i=>{const box=root.querySelector(`[data-photo="${i}"] .photo-box`);if(!box)return;box.replaceChildren();if(photos[i]){const img=document.createElement('img');img.src=photos[i];img.alt='교육사진 '+(i+1);box.append(img)}else box.textContent='사진 '+(i+1)});}
 let pendingImages=0;
@@ -71,9 +75,12 @@ root.addEventListener('click',e=>{const b=e.target.closest('[data-remove-photo]'
 const context=parent.MIN_WORKS_DOCUMENT_CONTEXT;for(const [listId,values] of [['sites',(context?.sites?.()||[]).map(site=>site.name)],['people',context?.people?.()||(parent.MIN_WORKS_EMPLOYEES||[]).map(p=>[p.name,p.rank].filter(Boolean).join(' '))]]){const list=document.createElement('datalist');list.id=listId;[...new Set(values)].filter(Boolean).forEach(v=>{const opt=document.createElement('option');opt.value=v;list.append(opt)});root.append(list)}
 mirrors();showPhotos();
 document.querySelector('#previewToggle').addEventListener('click',()=>{const on=document.body.classList.toggle('print-preview');mirrors();if(on)fitHotWork();document.querySelector('#previewToggle').textContent=on?'작성 화면으로':'출력 미리보기';document.querySelector('#pageHint').textContent=on?'A4 세로 · 여백 10mm · 내용이 많으면 다음 장으로 이어질 수 있습니다.':'';});
-function applyContext(site){if(!site)return;const values={site:site.name,siteManager:site.manager||'',client:site.client||'',projectStart:site.start||'',projectEnd:site.end||'',projectAmount:site.amount||'',company:site.company||'(주)민커뮤니케이션'};Object.entries(values).forEach(([key,value])=>{const el=root.querySelector('[data-key="'+key+'"]');if(el)el.value=value});mirrors();persist()}
-root.querySelector('[data-key="site"]')?.addEventListener('change',event=>{const site=(context?.sites?.()||[]).find(item=>item.name===event.target.value);if(site){context.select(site.name);applyContext(site)}});
-window.MIN_WORKS_FORM_TOOL={data(){if(pendingImages)throw Error('사진을 처리 중입니다. 잠시 후 저장해 주세요.');if(!persist())throw Error('브라우저 저장공간이 부족합니다.');return data()},validate(){return root.querySelector('[data-key="site"]').reportValidity()},print(){if(pendingImages){document.querySelector('#notice').textContent='사진 처리가 끝난 뒤 인쇄해 주세요.';return}mirrors();window.print()},applyContext};
-applyContext(context?.current?.());
+const LINKED=['site','siteManager','client','projectStart','projectEnd','projectAmount','company'];
+const fieldOf=key=>root.querySelector('[data-key="'+key+'"]');
+function hasContent(){return Object.values(photos).some(Boolean)||[...root.querySelectorAll('[data-key]')].some(el=>{const key=el.dataset.key,value=el.value.trim();if(LINKED.includes(key))return Boolean(linked&&value&&value!==String(linked[key]||''));if(['writeDate','eduDate','eduEndDate'].includes(key))return false;return value!==String(defaults[key]||'').trim()})}
+function keep(){const el=fieldOf('site');if(el&&owner){el.value=owner;mirrors();persist()}}
+function applyContext(site,force=false){if(!site)return;const move=force||owner!==site.name;const values={site:site.name,siteManager:site.manager||'',client:site.client||'',projectStart:site.start||'',projectEnd:site.end||'',projectAmount:site.amount||'',company:site.company||'(주)민커뮤니케이션'};/* 같은 현장이면 직접 고친 칸은 두고, 현장 정보에서 넣었던 칸만 새 정보로 맞춥니다. */Object.entries(values).forEach(([key,value])=>{const el=fieldOf(key);if(el&&(move||(linked?el.value===String(linked[key]||''):!el.value)))el.value=value});owner=site.name;linked=values;mirrors();persist()}
+root.querySelector('[data-key="site"]')?.addEventListener('change',event=>{const site=(context?.sites?.()||[]).find(item=>item.name===event.target.value);if(site)context.select(site.name)});
+window.MIN_WORKS_FORM_TOOL={data(){if(pendingImages)throw Error('사진을 처리 중입니다. 잠시 후 저장해 주세요.');if(!persist())throw Error('브라우저 저장공간이 부족합니다.');return data()},validate(){return root.querySelector('[data-key="site"]').reportValidity()},print(){if(pendingImages){document.querySelector('#notice').textContent='사진 처리가 끝난 뒤 인쇄해 주세요.';return}mirrors();window.print()},applyContext,owner:()=>owner,hasContent,keep};
 window.addEventListener('beforeprint',()=>{mirrors();fitHotWork()});new ResizeObserver(()=>parent.postMessage({type:'minworks:form-height',height:document.body.scrollHeight},location.origin==='null'?'*':location.origin)).observe(document.body);
 })();

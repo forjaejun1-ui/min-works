@@ -600,7 +600,12 @@ main.panel{padding:8px}
 .approval-person-select{width:100%!important;min-width:72px!important;box-sizing:border-box!important}
 .middle-approval .approval-person-select{height:42px!important;font-size:14px!important;font-weight:700!important;text-align:center!important;text-align-last:center!important}
 .go-top-btn{width:100%;margin:8px 0 0;height:34px;font-weight:800}
-@media print{.go-top-btn{display:none!important}}
+.cover-print{display:none}
+@media screen{.process-sheet .proc :is(td,.riskblock) textarea.fit-screen{font-size:var(--fit-screen)!important}}
+/* 비워 둔 칸의 '선택'·'이름 입력'·'연도-월-일' 글자는 종이에 찍지 않습니다. */
+@media print{.sheet ::placeholder{color:transparent!important}.sheet select:has(option[value=""]:checked){color:transparent!important}.print-empty{visibility:hidden!important}}
+@media print{:is(#fp,.process-sheet) .process-fit-wrap .proc .riskblock textarea.what-field{min-height:26px!important;height:26px!important;max-height:26px!important}:is(#fp,.process-sheet) .process-fit-wrap .proc :is(td,.riskblock) textarea.fit-print{font-size:var(--fit-print)!important;line-height:1.12!important}}
+@media print{.go-top-btn{display:none!important}.cover-edit:has(+.cover-print){display:none!important}.cover-print{display:inline!important;white-space:normal!important;overflow-wrap:anywhere}}
 
 
 
@@ -4992,7 +4997,7 @@ function coverEdit(field,value,extraClass="",type="text"){
   const tabMap={projectName:10,unitTrade:20,writeDate:60};
   const ti=tabMap[field]?` tabindex="${tabMap[field]}"`:"";
   return `<input class="cover-edit ${extraClass}" data-cover-field="${field}" type="${type}"${ti}
-    value="${esc(value||"")}" oninput="updateCommonField('${field}',this.value)">`;
+    value="${esc(value||"")}" oninput="updateCommonField('${field}',this.value)">${type==="text"?`<span class="common-value cover-print" data-common-field="${field}">${esc(value||"")}</span>`:""}`;
 }
 function updateCommonField(field,value){
   if(field==="companyName") value=normalizeCompanyName(value);
@@ -5020,6 +5025,29 @@ function updateCommonField(field,value){
 window.addEventListener("resize",()=>requestAnimationFrame(fitCompanyNames));
 window.addEventListener("resize",()=>requestAnimationFrame(positionTradeSubmenu));
 window.addEventListener("beforeprint",fitCompanyNames);
+/* 칸보다 긴 글은 글자를 줄여 끝까지 보이게 합니다. 칸 크기와 줄 수는 그대로 둡니다.
+   종이에서는 칸 크기와 줄 간격이 화면과 달라서, 종이 크기로 따로 재어 인쇄용 글자 크기를 정합니다. */
+let fitProbe=null;
+function fitSize(el,width,height,size,line,limit=5){
+  if(!fitProbe){fitProbe=document.createElement("textarea");fitProbe.tabIndex=-1;fitProbe.setAttribute("aria-hidden","true");document.body.append(fitProbe);}
+  const c=getComputedStyle(el);
+  fitProbe.style.cssText=`position:fixed!important;left:-9999px!important;top:0!important;visibility:hidden!important;overflow:hidden!important;border:0!important;resize:none!important;box-sizing:content-box!important;min-height:0!important;max-height:none!important;padding:0!important;width:${width}px!important;height:1px!important;font-family:${c.fontFamily}!important;letter-spacing:${c.letterSpacing}!important;word-break:${c.wordBreak}!important;overflow-wrap:${c.overflowWrap}!important;line-height:${line}!important`;
+  fitProbe.value=el.value;
+  for(;;size-=.25){fitProbe.style.setProperty("font-size",size+"px","important");if(size<=limit||fitProbe.scrollHeight<=height)return size;}
+}
+function fitLongText(root=document){
+  (root.matches?.("textarea")?[root]:root.querySelectorAll(".process-sheet textarea")).forEach(el=>{
+    el.style.removeProperty("--fit-screen");el.style.removeProperty("--fit-print");el.classList.remove("fit-screen","fit-print");
+    if(!el.value||!el.clientHeight)return;
+    const c=getComputedStyle(el),px=parseFloat(c.paddingLeft)+parseFloat(c.paddingRight),py=parseFloat(c.paddingTop)+parseFloat(c.paddingBottom),size=parseFloat(c.fontSize);
+    if(el.scrollHeight>el.clientHeight+1){el.style.setProperty("--fit-screen",fitSize(el,el.clientWidth-px,el.clientHeight-py,size,1.12)+"px");el.classList.add("fit-screen");}
+    const box=el.matches(".what-field")?[157,25]:el.matches(".measure-once")?[168,164]:el.closest(".riskblock")?[155,36]:[el.clientWidth*.95-7,216];
+    const print=fitSize(el,box[0],box[1],10.5,1.25);
+    if(print<10.5){el.style.setProperty("--fit-print",fitSize(el,box[0],box[1],10.5,1.12)+"px");el.classList.add("fit-print");}
+  });
+}
+document.addEventListener("input",event=>{if(event.target.matches?.(".process-sheet textarea"))fitLongText(event.target)});
+window.addEventListener("beforeprint",()=>{fitLongText();document.querySelectorAll(".cover-sheet input[type=date]").forEach(el=>el.classList.toggle("print-empty",!el.value))});
 
 function coverPage(){
  const f=state.fields, initial=state.assessmentType==="initial";
@@ -5779,7 +5807,7 @@ function renderAll(){
  $id("pages").innerHTML=coverPage()+middlePage()+trs.map((t,i)=>processPage(t,i+3)).join("");
  renderTradeList();
  setActiveTrade(activeTradeId);
- requestAnimationFrame(fitCompanyNames);
+ requestAnimationFrame(()=>{fitCompanyNames();fitLongText()});
 }
 let rdTimer=null;
 function renderAllDebounced(){clearTimeout(rdTimer);rdTimer=setTimeout(renderAll,350)}
@@ -6401,7 +6429,9 @@ function snapshot(){
  captureFields();
  return JSON.parse(JSON.stringify(state));
 }
+let discarded=false;
 function saveLocal(){
+ if(discarded)return;
  try{localStorage.setItem("riskAssessmentSharedHtml",JSON.stringify(state));parent.MIN_WORKS_SAFETY_DIRTY=false}
  catch{parent.MIN_WORKS_SAFETY_DIRTY=true;parent.safetyEngine73?.status('저장공간 부족 · 입력은 화면에만 있습니다. 지금 인쇄하거나 PDF로 저장해 주세요.');return}
  state.lastSavedAt=new Date().toISOString();
@@ -6501,15 +6531,18 @@ window.MIN_WORKS_RISK_TOOL={
   data(){captureFields();clearTimeout(saveTimer);saveLocal();return {...snapshot(),site:state.fields.projectName||'',writeDate:state.fields.writeDate||'',schema:'risk-tool-v8-16R5'}},
   print(){captureFields();saveLocal();renderAll();window.print()},
   validate(){const input=document.querySelector('[data-cover-field="projectName"]');if(input){input.required=true;return input.reportValidity()}return Boolean(String(state.fields.projectName||'').trim())},
-  applyContext(site){if(!site)return;state.fields=state.fields||{};
+  /* '새 문서'로 비울 때, 닫히면서 옛 내용을 다시 저장하지 않게 합니다. */
+  discard(){clearTimeout(saveTimer);dirty=false;discarded=true},
+  owner(){return state.fields?.ownerSite||state.fields?.projectName||''},
+  hasContent(){return selectedTrades().length>0||Boolean(String(state.fields?.siteConditions||'').trim())},
+  applyContext(site,force=false){if(!site)return;state.fields=state.fields||{};
     /* 같은 현장에서 직접 고친 점검담당자·작업기간은 두고, 그 밖에는 현장 정보를 넣습니다. */
-    const f=state.fields,typed=f.projectName===site.name&&f.checkerName&&f.checkerName!==f.checkerLinked;
+    const f=state.fields,same=!force&&this.owner()===site.name,typed=same&&f.checkerName&&f.checkerName!==f.checkerLinked;
     const period=[f.workPeriodStart||'',f.workPeriodEnd||''].join('|'),sitePeriod=[site.start||'',site.end||''].join('|');
-    if(!(f.projectName===site.name&&period!=='|'&&period!==f.periodLinked))Object.assign(f,{workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ ')});
+    if(!(same&&period!=='|'&&period!==f.periodLinked))Object.assign(f,{workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ ')});
     f.periodLinked=sitePeriod;
-    Object.assign(state.fields,{projectName:site.name||'',clientName:site.client||'',checkerName:typed?f.checkerName:site.manager||'',checkerLinked:site.manager||''});restoreFields();clearTimeout(saveTimer);saveLocal();renderAll()}
+    Object.assign(state.fields,{ownerSite:site.name||'',projectName:same&&f.projectName?f.projectName:site.name||'',clientName:same&&f.clientLinked!==undefined&&f.clientName!==f.clientLinked?f.clientName:site.client||'',clientLinked:site.client||'',checkerName:typed?f.checkerName:site.manager||'',checkerLinked:site.manager||''});restoreFields();clearTimeout(saveTimer);saveLocal();renderAll()}
 };
-window.MIN_WORKS_RISK_TOOL.applyContext(parent.MIN_WORKS_DOCUMENT_CONTEXT?.current?.());
 const minWorksResize=()=>{if(parent!==window)parent.postMessage({type:'minworks:risk-height',height:document.body.scrollHeight},location.origin==='null'?'*':location.origin)};
 new ResizeObserver(minWorksResize).observe(document.body);minWorksResize();
 </script></body>

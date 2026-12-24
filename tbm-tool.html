@@ -243,10 +243,8 @@ body{background:linear-gradient(135deg,#f8f9fb,#f0f1f3)!important}
   .section-title{height:7.5mm!important;font-size:11.5px!important}
   .content-cell{
     height:75mm!important;
-    max-height:75mm!important;
     padding:3mm 4mm!important;
     line-height:1.32!important;
-    overflow:hidden!important;
   }
   .tbm-item{margin-bottom:2.2mm!important;padding-bottom:1.7mm!important}
   .tbm-item .work-title{font-size:10.8px!important;margin-bottom:1mm!important}
@@ -506,7 +504,11 @@ body{background:linear-gradient(135deg,#f8f9fb,#f0f1f3)!important}
 .sign-tools{float:right;font-weight:600}
 .sign-tools button{border:1px solid #cbccce;background:#fff;border-radius:0;padding:2px 8px;font:inherit;font-size:13px;color:#555;cursor:pointer}
 .sign-tools button[hidden]{display:none}
+/* 입력칸은 정해진 높이까지만 찍히므로, 종이에는 같은 내용을 글로 찍어 끝까지 나오게 합니다. */
+.tbm-print-text{display:none}
 @media print{
+  .tbm-content-edit,.remark-input,.doc-direct-input{display:none!important}#placePrint{text-align:center}
+  .tbm-print-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
   .sign-hint,.sign-tools,.sign-old-note{display:none!important}
   .att-row td.sign-cell{padding:.2mm!important}
   .sign-slot{min-height:0!important;padding:0!important;height:5.6mm!important}
@@ -581,10 +583,10 @@ button.process-row:focus-visible{outline:2px solid #047835;outline-offset:1px}
  <td class="weather-display" id="weatherDisplay" colspan="3">(날 씨 : &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; / 기온 : &nbsp;&nbsp;&nbsp; ℃)</td>
 </tr>
 <tr class="info-row">
- <td class="label" colspan="2">현 장 명</td><td id="siteNameDisplay" colspan="7"><input class="doc-direct-input direct-edit-box" id="docSiteNameInput" type="text" placeholder="현장명 입력"></td>
+ <td class="label" colspan="2">현 장 명</td><td id="siteNameDisplay" colspan="7"><input class="doc-direct-input direct-edit-box" id="docSiteNameInput" type="text" placeholder="현장명 입력"><div class="tbm-print-text" id="sitePrint"></div></td>
 </tr>
 <tr class="info-row">
- <td class="label" colspan="2">업 체 명</td><td id="companyDisplay" colspan="3"><input class="doc-direct-input direct-edit-box" id="docCompanyInput" type="text" placeholder="업체명 입력"></td>
+ <td class="label" colspan="2">업 체 명</td><td id="companyDisplay" colspan="3"><input class="doc-direct-input direct-edit-box" id="docCompanyInput" type="text" placeholder="업체명 입력"><div class="tbm-print-text" id="companyPrint"></div></td>
  <td class="label" colspan="2">TBM 장소</td>
 <td id="placeDisplay" colspan="2">
   <select class="doc-direct-input direct-edit-box doc-place-select" id="docPlaceInput" aria-label="TBM 장소">
@@ -594,7 +596,7 @@ button.process-row:focus-visible{outline:2px solid #047835;outline-offset:1px}
     <option value="본사사무실">본사사무실</option>
     <option value="현장">현장</option>
     <option value="안전교육장">안전교육장</option>
-  </select>
+  </select><div class="tbm-print-text" id="placePrint"></div>
 </td>
 </tr>
 <tr class="info-row">
@@ -618,7 +620,7 @@ button.process-row:focus-visible{outline:2px solid #047835;outline-offset:1px}
 </tr>
 <tbody id="attendeeRows"></tbody>
 <tr><td class="remark-title" colspan="9">■ 비 고</td></tr>
-<tr><td class="remark-cell" colspan="9"><textarea class="remark-input" id="remarkInput"></textarea></td></tr>
+<tr><td class="remark-cell" colspan="9"><textarea class="remark-input" id="remarkInput"></textarea><div class="tbm-print-text" id="remarkPrint"></div></td></tr>
 </table>
 </div>
 
@@ -684,12 +686,15 @@ function documentProcessLabel(name){
 function loadState(){
  try{return JSON.parse(localStorage.getItem("SafetyV27:TBMToolV23")||"{}")}catch(e){return {}}
 }
+/* ownerSite: 이 TBM을 쓰기 시작한 현장, linkedCompany: 현장 정보에서 넣은 업체명, dayKept: 지난 날짜 서류를 그대로 보기로 한 날 */
+let ownerSite="",linkedCompany=null,dayKept="";
 function saveState(){
  const st={selectedProcesses,selectedWeather,customWork,customTbmDetails,activeProcessCategory};
  ids.forEach(id=>st[id]=document.getElementById(id)?.value||"");
  st.names=Array(30).fill("");
  document.querySelectorAll(".name-input").forEach(x=>{st.names[Number(x.dataset.n)]=x.value;});
- st.signs=signatures.map(x=>x&&x.img?{img:x.img,date:x.date||"",at:x.at||0,...(x.mine?{mine:true}:{})}:null);
+ st.signs=signatures.map(x=>x&&x.img?{img:x.img,date:x.date||"",at:x.at||0,name:x.name||"",day:x.day||"",...(x.mine?{mine:true}:{})}:null);
+ st.ownerSite=ownerSite;st.linkedCompany=linkedCompany;st.dayKept=dayKept;
  try{localStorage.setItem("SafetyV27:TBMToolV23",JSON.stringify(st));}
  catch(e){alert("이 기기 저장공간이 부족해 저장하지 못했습니다. 오래된 자료를 정리한 뒤 다시 시도해 주세요.");}
  if(window.parent!==window)window.parent.dispatchEvent(new CustomEvent("minworks:tbm-input"));
@@ -749,6 +754,7 @@ function renderHeader(){
  const d=document.getElementById("dateInput").value;
  const s=document.getElementById("startTime").value;
  const e=document.getElementById("endTime").value;
+ [["remarkPrint","remarkInput"],["sitePrint","docSiteNameInput"],["companyPrint","docCompanyInput"],["placePrint","docPlaceInput"]].forEach(([to,from])=>{document.getElementById(to).textContent=document.getElementById(from).value;});
  const printText=document.getElementById("datePrintText");
  if(printText)printText.textContent=d?`${fmtDate(d)}   ${fmtTime(s)} ~ ${fmtTime(e)}`:`20    년    월    일      :      ~      :`;
  const temp=document.getElementById("tempInput").value;
@@ -845,15 +851,15 @@ function renderContent(){
      <div class="work-title">${i+1}. ${esc(documentProcessLabel(p))}</div>
      <div class="tbm-edit-block">
        <span class="tbm-edit-label">작업 내용</span>
-       <textarea class="tbm-content-edit tbm-work-edit direct-edit-box" data-process="${esc(p)}" data-field="work">${esc(d.work)}</textarea>
+       <textarea class="tbm-content-edit tbm-work-edit direct-edit-box" data-process="${esc(p)}" data-field="work">${esc(d.work)}</textarea><div class="tbm-print-text">${esc(d.work)}</div>
      </div>
      <div class="tbm-edit-block">
        <span class="tbm-edit-label">주요 위험사항</span>
-       <textarea class="tbm-content-edit tbm-risk-edit direct-edit-box" data-process="${esc(p)}" data-field="risk">${esc(d.risk)}</textarea>
+       <textarea class="tbm-content-edit tbm-risk-edit direct-edit-box" data-process="${esc(p)}" data-field="risk">${esc(d.risk)}</textarea><div class="tbm-print-text">${esc(d.risk)}</div>
      </div>
      <div class="tbm-edit-block">
        <span class="tbm-edit-label">작업 전 주의·전달사항</span>
-       <textarea class="tbm-content-edit tbm-prec-edit direct-edit-box" data-process="${esc(p)}" data-field="prec">${esc(d.prec)}</textarea>
+       <textarea class="tbm-content-edit tbm-prec-edit direct-edit-box" data-process="${esc(p)}" data-field="prec">${esc(d.prec)}</textarea><div class="tbm-print-text">${esc(d.prec)}</div>
      </div>
    </div>`;
  }).join("");
@@ -984,6 +990,7 @@ async function autoUpdateWeatherNoApi(){
 function restoreLastWeather(){
  try{
    const last=JSON.parse(localStorage.getItem("SafetyV27:TBMWeatherV23")||"{}");
+   if(new Date(last.at||0).toDateString()!==new Date().toDateString())return;
    if(last.weather)selectedWeather=last.weather;
    if(last.temp)document.getElementById("tempInput").value=last.temp;
  }catch(e){}
@@ -1009,6 +1016,7 @@ function makeAttendees(){
  const inputs=[...document.querySelectorAll(".name-input")];
  inputs.forEach(x=>{
    x.addEventListener("input",saveState);
+   x.addEventListener("change",checkSigns);
    x.addEventListener("keydown",e=>{
      if(e.key==="Tab" && !e.shiftKey){
        e.preventDefault();
@@ -1030,6 +1038,43 @@ function makeAttendees(){
 let signatures=Array(30).fill(null);
 function signCellHtml(i){
  return `<td class="sign-blank sign-cell"><button type="button" class="sign-slot" data-sign="${i}" aria-label="${i+1}번 서명하기"><span class="sign-hint">서명</span></button></td>`;
+}
+/* 서명을 받은 뒤 이름이나 TBM 날짜가 바뀌면, 다른 사람·다른 날 서명으로 남지 않게 물어봅니다.
+   물어볼 것이 있으면 true를 돌려줍니다(그동안 인쇄하지 않습니다). */
+const nameKey=v=>String(v||"").replace(/\s+/g,"");
+let signAsking=false;
+function ask(title,lines,buttons){
+ let host=null;try{host=parent!==window&&parent.MIN_WORKS_ASK;}catch(e){}
+ return host?host(title,lines,buttons):Promise.resolve(confirm(title+"\n"+lines.join("\n"))?buttons[0][0]:"close");
+}
+function checkSigns(){
+ if(signAsking)return true;
+ const dateInput=document.getElementById("docDateInput"),day=dateInput.value;
+ const nameInput=i=>document.querySelector(`.name-input[data-n="${i}"]`);
+ const mine=signatures.findIndex((x,i)=>x&&x.mine&&nameKey(x.name)!==nameKey(nameInput(i).value));
+ if(mine>=0){signatures[mine]=null;renderSignatures();saveState();return checkSigns();}
+ signatures.forEach((x,i)=>{if(x&&!x.name)x.name=nameInput(i).value;});
+ const moved=day?signatures.filter(x=>x&&x.day&&x.day!==day):[];
+ const i=signatures.findIndex((x,n)=>x&&nameKey(x.name)!==nameKey(nameInput(n).value));
+ if(!moved.length&&i<0)return false;
+ signAsking=true;
+ (async()=>{
+   if(moved.length){
+     const old=moved[0].day,answer=await ask("서명을 다시 받을까요?",[`${signDateLabel(old)}에 받은 서명 ${moved.length}개가 있는데 TBM 날짜가 ${signDateLabel(day)}로 바뀌었습니다.`,"지우면 이름은 그대로 남습니다."],[["clear","서명 지우고 다시 받기",true],["keep","날짜만 고치고 서명은 두기"],["close",`${signDateLabel(old)}로 되돌리기`]]);
+     if(answer==="clear")signatures=signatures.map(x=>moved.includes(x)?null:x);
+     else if(answer==="keep")moved.forEach(x=>{x.day=day;});
+     else dateInput.value=old;
+   }else{
+     const input=nameInput(i),before=signatures[i].name,now=input.value.trim();
+     const answer=await ask(`${i+1}번 서명을 지울까요?`,[`이 서명은 ${before||"이름 없음"} 이름으로 받았는데 ${now?now+" 이름으로 바뀌었습니다.":"이름이 지워졌습니다."}`],[["clear","서명 지우기",true],...(now?[["keep","같은 사람이라 서명 두기"]]:[]),["close","이름 되돌리기"]]);
+     if(answer==="clear")signatures[i]=null;
+     else if(answer==="keep")signatures[i].name=now;
+     else input.value=before;
+   }
+   signAsking=false;renderSignatures();renderHeader();saveState();
+   checkSigns();
+ })();
+ return true;
 }
 function signDateLabel(iso){
  if(!iso)return "이전 날짜";
@@ -1227,7 +1272,7 @@ const TBM_SIGN=(()=>{
    if(!strokes.length){say("서명칸에 서명해 주세요.");return;}
    const input=document.querySelector(`.name-input[data-n="${index}"]`);
    if(input)input.value=name;
-   signatures[index]={img:exportPng(),date:localTodayISO(),at:Date.now()};
+   signatures[index]={img:exportPng(),date:localTodayISO(),at:Date.now(),name,day:document.getElementById("docDateInput").value};
    renderSignatures();saveState();
    if(goNext){
      let n=-1;
@@ -1291,7 +1336,8 @@ function init(){
     이후 사용자는 서류의 달력 입력에서 원하는 날짜로 자유롭게 변경 가능 */
  document.getElementById("dateInput").value=st.dateInput||localTodayISO();
  if(Array.isArray(st.names))document.querySelectorAll(".name-input").forEach(x=>x.value=st.names[Number(x.dataset.n)]||"");
- signatures=Array.from({length:30},(_,i)=>{const v=Array.isArray(st.signs)?st.signs[i]:null;return v&&typeof v.img==="string"&&v.img.startsWith("data:image/png")?v:null});
+ signatures=Array.from({length:30},(_,i)=>{const v=Array.isArray(st.signs)?st.signs[i]:null;return v&&typeof v.img==="string"&&v.img.startsWith("data:image/png")?{...v,name:v.name??(st.names?.[i]||""),day:v.day||st.dateInput||""}:null});
+ ownerSite=st.ownerSite||st.siteNameInput||"";linkedCompany=st.linkedCompany??null;dayKept=st.dayKept||"";
  renderSignatures();
  document.querySelectorAll(".weather-btn").forEach(b=>{b.onclick=()=>setWeather(b.dataset.weather,b);b.classList.toggle("selected",b.dataset.weather===selectedWeather)});
  syncDocumentFromHidden();
@@ -1300,6 +1346,9 @@ function init(){
    const el=document.getElementById(id);
    if(el)el.addEventListener("input",()=>{renderHeader();saveState()});
  });
+ /* 날짜를 고르는 동안에는 기다렸다가, 다 고른 뒤에 서명을 확인합니다. */
+ let dayTimer=0;
+ document.getElementById("docDateInput").addEventListener("change",()=>{dayKept=localTodayISO();saveState();clearTimeout(dayTimer);dayTimer=setTimeout(checkSigns,900);});
  ["remarkInput"].forEach(id=>{
    const el=document.getElementById(id);
    if(el)el.addEventListener("input",()=>{renderHeader();saveState()});
@@ -1314,7 +1363,7 @@ init();
 <script>
 window.MIN_WORKS_TBM_TOOL={
  data(){syncHiddenFromDocument();saveState();const state=loadState();return {...state,site:state.siteNameInput||'',writeDate:state.dateInput||'',schema:'tbm-tool-v23'}},
- print(){syncHiddenFromDocument();renderHeader();renderContent();saveState();window.print()},
+ print(){if(checkSigns())return;syncHiddenFromDocument();renderHeader();renderContent();saveState();window.print()},
  validate(){const input=document.getElementById('docSiteNameInput');input.required=true;return input.reportValidity()},
  applyMySignature(names,img){
   /* 설정 > 내 서명: 참석자 이름이 내 이름과 정확히 같고 서명칸이 비어 있으면 저장된 서명을 넣음.
@@ -1324,18 +1373,24 @@ window.MIN_WORKS_TBM_TOOL={
   let changed=false;
   document.querySelectorAll(".name-input").forEach(x=>{
    const i=Number(x.dataset.n),mine=keys.includes(x.value.replace(/\s+/g,"")),sg=signatures[i];
-   if(!sg&&mine){signatures[i]={img,date:localTodayISO(),at:Date.now(),mine:true};changed=true;}
+   if(!sg&&mine){signatures[i]={img,date:localTodayISO(),at:Date.now(),mine:true,name:x.value,day:document.getElementById('docDateInput').value};changed=true;}
    else if(sg&&!mine&&sg.img===img){signatures[i]=null;changed=true;}
   });
   if(changed){renderSignatures();saveState();}
   return changed;
  },
- applyContext(site){if(!site)return;document.getElementById('docSiteNameInput').value=site.name||'';document.getElementById('docCompanyInput').value=site.company||'(주)민커뮤니케이션';syncHiddenFromDocument();renderHeader();saveState()}
+ owner:()=>ownerSite,
+ hasContent:()=>selectedProcesses.length>0||signatures.some(Boolean)||[...document.querySelectorAll('.name-input')].some(x=>x.value.trim())||Boolean(document.getElementById('remarkInput').value.trim()),
+ keep(){if(ownerSite){document.getElementById('docSiteNameInput').value=ownerSite;syncHiddenFromDocument();renderHeader();saveState()}},
+ /* 지난 날짜 서류면 그 날짜를 돌려줍니다. 쓴 것이 없으면 조용히 오늘 날짜로 바꿉니다. */
+ staleDay(){const day=document.getElementById('docDateInput').value,today=localTodayISO();if(!day||day>=today||dayKept===today)return '';if(!this.hasContent()){this.renewDay();return ''}return signDateLabel(day)},
+ renewDay(){document.getElementById('docDateInput').value=localTodayISO();signatures=Array(30).fill(null);selectedWeather='';document.getElementById('tempInput').value='';weatherSelect.value='';temperature.value='';syncHiddenFromDocument();renderSignatures();renderHeader();saveState()},
+ keepDay(){dayKept=localTodayISO();saveState()},
+ applyContext(site,force=false){if(!site)return;const move=force||ownerSite!==site.name,name=document.getElementById('docSiteNameInput'),company=document.getElementById('docCompanyInput'),linked=site.company||'(주)민커뮤니케이션';if(move||!name.value)name.value=site.name||'';if(move||!company.value||company.value===linkedCompany)company.value=linked;ownerSite=site.name||'';linkedCompany=linked;syncHiddenFromDocument();renderHeader();saveState()}
 };
 const weatherSelect=document.getElementById('integratedWeather'),temperature=document.getElementById('integratedTemp');weatherSelect.value=selectedWeather;temperature.value=document.getElementById('tempInput').value;weatherSelect.addEventListener('change',()=>{selectedWeather=weatherSelect.value;renderHeader();saveState()});temperature.addEventListener('input',()=>{document.getElementById('tempInput').value=temperature.value;renderHeader();saveState()});
 const sites=[...parent.document.querySelectorAll('[data-site-row]')].map(e=>e.dataset.siteRow);const list=document.createElement('datalist');list.id='tbmIntegratedSites';for(const name of new Set(sites)){const option=document.createElement('option');option.value=name;list.append(option)}document.body.append(list);document.getElementById('docSiteNameInput').setAttribute('list',list.id);
-document.getElementById('docSiteNameInput').addEventListener('change',event=>{const context=parent.MIN_WORKS_DOCUMENT_CONTEXT,site=context?.sites?.().find(item=>item.name===event.target.value);if(site){context.select(site.name);window.MIN_WORKS_TBM_TOOL.applyContext(site)}});
-window.MIN_WORKS_TBM_TOOL.applyContext(parent.MIN_WORKS_DOCUMENT_CONTEXT?.current?.());
+document.getElementById('docSiteNameInput').addEventListener('change',event=>{const context=parent.MIN_WORKS_DOCUMENT_CONTEXT,site=context?.sites?.().find(item=>item.name===event.target.value);if(site)context.select(site.name)});
 const signal=()=>{if(parent!==window)parent.postMessage({type:'minworks:tbm-height',height:document.documentElement.scrollHeight},location.origin==='null'?'*':location.origin)};new ResizeObserver(signal).observe(document.body);signal();
 </script></body>
 </html>

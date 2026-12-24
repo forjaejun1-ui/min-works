@@ -78,7 +78,23 @@
   #safetyEditor.safety-cost-editor .sc-detail-action-cell,#safetyEditor.safety-cost-editor .sc-detail-table th:last-child,#safetyEditor.safety-cost-editor .sc-detail-add{display:none!important}
   #safetyEditor.safety-cost-editor .sc-detail-table col:last-child{width:0!important}
   #safetyEditor.safety-cost-editor .sc-slot-delete,#safetyEditor.safety-cost-editor .sc-add-slot,#safetyEditor.safety-cost-editor .sc-photo-toolbar button{display:none!important}
-  #safetyEditor.safety-cost-editor .sc-evidence-columns{grid-template-columns:1fr 1fr;gap:3mm;height:168mm}
+  #safetyEditor.safety-cost-editor .sc-evidence-columns{grid-template-columns:1fr 1fr;gap:3mm}
+  /* 첨부가 한 장을 넘으면(계산서 2장부터, 명세표 3장부터) 다음 장으로 이어서 찍는다. */
+  body.safety-cost-print #safetyEditor.safety-cost-editor .sc-page.active[data-sc-page="3"],body.safety-cost-print-all #safetyEditor.safety-cost-editor .sc-page[data-sc-page="3"]{height:auto;max-height:none;overflow:visible;break-inside:auto}
+  #safetyEditor.safety-cost-editor .sc-evidence-grid{display:block}#safetyEditor.safety-cost-editor .sc-evidence-grid .sc-attach-card{margin-bottom:2mm;break-inside:avoid}
+  #safetyEditor.safety-cost-editor [data-sc-evidence="tax"] .sc-attach-card+.sc-attach-card,#safetyEditor.safety-cost-editor [data-sc-evidence="statement"] .sc-attach-card:nth-child(2n+3){break-before:page}
+  /* 입력칸 대신 같은 내용을 글로 찍는다(긴 글 줄바꿈). */
+  #safetyEditor.safety-cost-editor :is(input,select,textarea):has(+.sc-print){display:none!important}
+  #safetyEditor.safety-cost-editor .sc-print{display:block;font-style:normal;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2;color:#16181a}
+  #safetyEditor.safety-cost-editor [data-sc-page="1"]>.sc-section{zoom:var(--sc-fit,1)}
+  #safetyEditor.safety-cost-editor .sc-period-row>.sc-print{padding:1mm 2mm;font-size:10.5px}
+  #safetyEditor.safety-cost-editor .sc-field>.sc-print{align-self:center;padding:.6mm 1.2mm;font-size:11.5px}
+  #safetyEditor.safety-cost-editor .sc-detail-table .sc-print{padding:.2mm;font-size:9px}
+  #safetyEditor.safety-cost-editor .sc-photo-grid .sc-photo-card{display:flex;flex-direction:column}
+  #safetyEditor.safety-cost-editor .sc-photo-grid .sc-photo-card>.sc-attach,#safetyEditor.safety-cost-editor .sc-photo-grid .sc-attach img{flex:1 1 0;height:100%;min-height:0}
+  #safetyEditor.safety-cost-editor .sc-photo-grid .sc-photo-desc{flex:none}#safetyEditor.safety-cost-editor .sc-photo-desc .sc-print{min-height:9mm;max-height:36mm;overflow:hidden;font-size:11px}
+  /* 폰 화면의 여백이 종이까지 따라와 빈 장이 끼지 않게 한다. */
+  body.ui-v54.mw-compact.safety-cost-print main{padding:0!important}
   #safetyEditor.safety-cost-editor .sc-evidence-group{padding:2mm;border-radius:0}
   #safetyEditor.safety-cost-editor .sc-evidence-head{margin-bottom:2mm}
   #safetyEditor.safety-cost-editor .sc-evidence-head h4{font-size:10px}
@@ -111,6 +127,7 @@
   body.safety-cost-print-all #safetyEditor.safety-cost-editor .sc-page{display:block!important;page:safetyCostLandscape;width:281mm;height:194mm;max-height:194mm;overflow:hidden;box-sizing:border-box;padding:4mm!important;margin:0!important;border:0!important;border-radius:0!important;break-after:page}
   body.safety-cost-print-all #safetyEditor.safety-cost-editor [data-sc-page="4"]{break-after:auto!important;page-break-after:auto!important}
 }
+#safetyEditor .sc-print{display:none}
 #safetyEditor a.original-upload{text-decoration:none;color:inherit;display:inline-flex;align-items:center}#safetyEditor a[aria-disabled="true"]{opacity:.45;cursor:default}
 
 /* DOCS 19: field workflow uses immediate print/PDF only. */
@@ -137,8 +154,8 @@
 .document-form-editor .paper{padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important;max-width:none!important}.document-form-editor .paper::before{display:none!important}
 
 /* TBM: direct authoring and print only. */
-#safetyEditor.tbm-tool-editor .safety-back,#safetyEditor.tbm-tool-editor .safety-primary-actions,#safetyEditor.tbm-tool-editor [data-safety-id="mode"],#safetyEditor.tbm-tool-editor .safety-save-status,#safetyEditor.tbm-tool-editor .safety-history{display:none!important}
-#safetyEditor.tbm-tool-editor .safety-editor-header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+#safetyEditor.tbm-tool-editor .safety-back,#safetyEditor.tbm-tool-editor [data-safety-id="mode"],#safetyEditor.tbm-tool-editor .safety-save-status,#safetyEditor.tbm-tool-editor .safety-history{display:none!important}
+#safetyEditor.tbm-tool-editor .safety-editor-header{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:16px}#safetyEditor.tbm-tool-editor .safety-title-row>div:first-child{margin-right:auto}
 #safetyEditor.tbm-tool-editor .safety-toolbar{margin:0!important}
 #safetyEditor.tbm-tool-editor .safety-toolbar>:not([data-safety-id="printBtn"]){display:none!important}
 #safetyEditor.tbm-tool-editor [data-safety-id="printBtn"]{background:#191a1b;color:white;border-color:#191a1b;font-weight:700;padding:11px 22px}

@@ -1424,15 +1424,34 @@ root.querySelector('[data-safety-id="exportBtn"]').addEventListener('click',expo
 // 항목별 내역의 줄이 많으면 아래가 잘리지 않게, 줄 수에 맞춰 표를 줄여 A4 한 장에 다 넣는다.
 function fitSafetyCostRows(){
   const columns=paper.querySelector('.sc-detail-columns');if(!columns)return;
-  const counts=[...columns.querySelectorAll('.sc-detail-group tbody')].map(body=>body.rows.length-1);
-  let total=0;for(let i=0;i<counts.length;i+=2)total+=Math.max(counts[i],counts[i+1]||0);
-  // 네 단 합계 20줄까지는 그대로 들어간다(한 줄 약 18px, 20줄일 때 표 높이 약 616px).
-  const fit=total>20?608/(616+(total-20)*19):1;
-  columns.style.setProperty('--sc-fit',fit.toFixed(4));
+  const pen=document.createElement('canvas').getContext('2d');
+  const lines=(text,size,width)=>{pen.font=size+'px Pretendard,"Malgun Gothic",sans-serif';return String(text||'').split('\n').reduce((sum,line)=>sum+Math.max(1,Math.ceil(pen.measureText(line).width*1.08/width)),0)};
+  const value=key=>paper.querySelector(`[data-key="${key}"]`)?.value||'';
+  // 한 줄 높이는 줄이 적은 큰 글자일 때 약 22px, 많을 때 약 19px. 내용이 여러 줄이면 그만큼 더한다.
+  const bodies=[...columns.querySelectorAll('.sc-detail-group tbody')],large=bodies.every(body=>body.rows.length<5),row=large?22:19;
+  const heights=bodies.map(body=>[...body.rows].slice(0,-1).reduce((sum,tr)=>{
+    const rows=[['_desc',128],['_unit',34],['_rate',38]].map(([end,width])=>lines(tr.querySelector(`[data-key$="${end}"]`)?.value,9,width));
+    return sum+Math.max(row,Math.max(...rows)*10.8+4);
+  },0));
+  let total=large?284:236;for(let i=0;i<heights.length;i+=2)total+=Math.max(heights[i],heights[i+1]||0);
+  columns.style.setProperty('--sc-fit',Math.min(1,608/total).toFixed(4));
+  // 첫 장도 긴 공사명·비고 때문에 한 장을 넘으면 그만큼 줄인다.
+  const name=Math.max(...['sc_project','sc_address','sc_ceo'].map(key=>lines(value(key),11.5,148)));
+  let extra=Math.max(0,name*13.8+5-30)+Math.max(0,lines(value('sc_client'),11.5,148)*13.8+5-73);
+  paper.querySelectorAll('.sc-cost-table [data-key^="sc_note_"]').forEach(el=>{extra+=Math.max(0,lines(el.value,11,112)*13.2+5-23)});
+  paper.querySelector('[data-sc-page="1"]')?.style.setProperty('--sc-fit',Math.min(1,690/(650+extra)).toFixed(4));
+}
+// 글자 칸은 한 줄만 찍히므로, 종이에는 같은 내용을 글로 찍어 끝까지 나오게 한다.
+function mirrorSafetyCostText(){
+  paper.querySelectorAll('.sc-print').forEach(el=>el.remove());
+  paper.querySelectorAll('.sc-field input[type="text"]:not([data-money]),.sc-field select,.sc-cost-table input[data-key^="sc_note_"],.sc-detail-table input[type="text"]:not([data-money]),.sc-photo-desc textarea,input[type="date"],input[type="month"]').forEach(el=>{
+    const text=document.createElement('em');text.className='sc-print';text.textContent=el.tagName==='SELECT'&&!el.value?'':el.value;el.after(text);
+  });
 }
 function printSafetyCost(printAll=false){
   const classes=['printing-safety','safety-cost-print'];
   if(printAll) classes.push('safety-cost-print-all');
+  mirrorSafetyCostText();
   fitSafetyCostRows();
   document.body.classList.add(...classes);
   const cleanup=()=>document.body.classList.remove('printing-safety','safety-cost-print','safety-cost-print-all');
@@ -1466,7 +1485,7 @@ render=function(){
  root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor');
  const editable=formIds.includes(currentId);
  root.querySelector('[data-safety-id="pageTitle"]').textContent=DOC_MAP[currentId].title;
- paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=v142" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=v134" style="display:block;width:100%;height:1140px;border:0"></iframe>';
+ paper.innerHTML=editable?'<iframe id="documentFormFrame" title="안전서류 작성" src="document-forms.html?doc='+currentId+'&v=v146" style="display:block;width:100%;height:1200px;border:0"></iframe>':'<iframe title="출력용 서류" src="'+printFiles[currentId]+'?v=v134" style="display:block;width:100%;height:1140px;border:0"></iframe>';
  ['newBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=!editable);
  ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
  root.querySelector('[data-safety-id="printBtn"]').hidden=false;
@@ -1487,7 +1506,7 @@ render=function(){
 
  if(currentId==='risk-assessment'){
   root.classList.add('risk-tool-editor');root.classList.remove('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='위험성평가표';
-  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v145" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v146" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='위험성평가표 · 자동 임시저장';
@@ -1504,7 +1523,7 @@ render=function(){
  }
  if(currentId==='tbm-minutes'){
   root.classList.add('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='TBM 일지';
-  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=v134" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="tbmToolFrame" title="TBM 회의록 작성" src="tbm-tool.html?v=v146" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='TBM 회의록 · 자동 임시저장';
@@ -1536,7 +1555,8 @@ return {
  data:values, saveDraft,
  snapshot:()=>({...Object.fromEntries(relatedKeys().map(k=>[k,localStorage.getItem(k)])),[storageKey()]:JSON.stringify(values())}),
  restore:snapshot=>{const old=Object.fromEntries(relatedKeys().map(k=>[k,localStorage.getItem(k)]));try{relatedKeys().forEach(k=>localStorage.removeItem(k));Object.entries(snapshot).forEach(([k,v])=>{if(k.startsWith('SafetyV27:'))localStorage.setItem(k,v)});safetyCostPage=Number(localStorage.getItem('SafetyV27:CostPage')||1);render()}catch(error){Object.keys(snapshot).filter(k=>k.startsWith('SafetyV27:')).forEach(k=>localStorage.removeItem(k));Object.entries(old).forEach(([k,v])=>localStorage.setItem(k,v));throw error}},
- fresh:()=>{relatedKeys().forEach(k=>localStorage.removeItem(k));safetyCostPage=1;render()},
+ /* 위험성평가표는 화면이 닫힐 때 쓰던 내용을 다시 저장하므로, 비우기 전에 저장을 멈춥니다. */
+ fresh:()=>{if(currentId==='risk-assessment'){paper.querySelector('iframe')?.contentWindow?.MIN_WORKS_RISK_TOOL?.discard?.();localStorage.removeItem('riskAssessmentSharedHtml')}relatedKeys().forEach(k=>localStorage.removeItem(k));safetyCostPage=1;render()},
  status:text=>status.textContent=text
 };
 };
