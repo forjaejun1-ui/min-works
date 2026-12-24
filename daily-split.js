@@ -74,14 +74,35 @@
     });
     if(sites.length>SHOWN){const more=node('button','daily-missing-more',expanded?'접기':`${sites.length-SHOWN}곳 더 보기`);more.type='button';more.addEventListener('click',()=>{expanded=!expanded;drawMissing()});missing.append(more)}
   }
+  function askResume(site,pending){
+    return new Promise(resolve=>{
+      const dialog=node('dialog','daily-resume'),day=pending.date?`${Number(pending.date.slice(5,7))}월 ${Number(pending.date.slice(8,10))}일`:'날짜 없음';
+      const go=node('button','primary',pending.edit?'수정 이어 하기':'이어 쓰기'),fresh=node('button','','지우고 새로 쓰기'),close=node('button','daily-resume-close','닫기');
+      dialog.append(node('h3','',pending.edit?'고치던 일보가 있습니다':'쓰던 일보가 있습니다'),
+        node('p','',`${pending.site||'현장 미선택'} · ${day}${pending.edit?' 일보 수정':' 일보'}`),
+        node('p','daily-resume-note',pending.edit?'지우면 고치던 내용만 없어지고, 원래 일보는 그대로 남습니다.':'지우면 쓰던 내용과 사진이 이 기기에서 없어집니다.'),go,fresh,close);
+      let answer='close';
+      [[go,'resume'],[fresh,'new'],[close,'close']].forEach(([button,value])=>{button.type='button';button.addEventListener('click',()=>{answer=value;dialog.close()})});
+      dialog.setAttribute('aria-label',site+' 일보 쓰기');
+      dialog.addEventListener('close',()=>{dialog.remove();resolve(answer)});
+      document.body.append(dialog);dialog.showModal();
+    });
+  }
   async function startReport(site){
     const form=document.getElementById('dailyForm');
     openDailyEditor();
     // 보관한 초안을 불러오는 동안 기다립니다. 초안이 있으면 덮어쓰지 않습니다.
     do await new Promise(resolve=>setTimeout(resolve,60));while(form.inert);
     if(window.MIN_WORKS_BATCH.hasDraft()){
-      if(form.querySelector('select').value!==site)notify('쓰던 일보가 있어 먼저 불러왔습니다.');
-      return;
+      const pending=window.MIN_WORKS_BATCH.pendingDraft();
+      // 같은 현장의 오늘 일보를 쓰던 것이면 그대로 잇습니다. 다른 날짜·현장이거나 '수정'이면 먼저 물어봅니다.
+      if(!pending.edit&&pending.site===site&&pending.date===window.MIN_WORKS_BATCH.today())return;
+      const answer=await askResume(site,pending);
+      if(answer!=='new'){if(answer==='close')closeDailyEditor();return}
+      await window.MIN_WORKS_BATCH.discardDraft(true);
+      if(window.MIN_WORKS_BATCH.hasDraft())return;
+      openDailyEditor();
+      do await new Promise(resolve=>setTimeout(resolve,60));while(form.inert);
     }
     const select=form.querySelector('select');
     if([...select.options].some(option=>option.value===site))select.value=site;

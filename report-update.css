@@ -19,7 +19,7 @@ body.ui-v54[data-ui-view="sites"] .topbar{justify-content:space-between;margin-b
 .ui-v54 .card-check-summary>em{margin-left:auto;white-space:nowrap}
 .ui-v54 .report-card div>b,.ui-v54 .report-card div>p{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
 .ui-v54 .briefing-item{display:flex;align-items:baseline;gap:5px;padding:14px 0;text-align:left;line-height:1.65}
-.ui-v54 .briefing-item>b{flex-shrink:0;font-size:14.5px}
+.ui-v54 .briefing-item>b{flex:0 1 auto;min-width:0;overflow-wrap:anywhere;font-size:14.5px}
 .ui-v54 .briefing-item>span{font-size:14.5px;color:var(--mw-muted);overflow-wrap:anywhere}
 .ui-v54 .refresh-daily{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 14px;border:1px solid var(--mw-line);border-radius:0;background:var(--mw-card);color:var(--mw-ink);font-size:14px;font-weight:600}
 .ui-v54 .daily-section-actions .title-actions{display:flex;flex-wrap:wrap;gap:9px;justify-content:flex-end}

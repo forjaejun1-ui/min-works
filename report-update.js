@@ -9,6 +9,7 @@
   const legacyDraftKeys = ['minWorksDailyDraftV3','minWorksDailyDraftTextV1','minWorksDailyDraftV2'];
   const draftPhotos = new Map(), photoNodes = new Map(), storedPhotos = new Set();
   let editing = null, draft = null, draftLookup, storedDraft, draftSaved = false;
+  let editStart = null; // 일보 수정을 연 뒤 아직 고친 것이 없을 때의 사진과 이전 초안
   let dirty = false, saving = false, restoring = false, refreshTimer, writes = 0, photoOrder = 0;
   let photoWork = Promise.resolve();
   const today = () => {
@@ -326,15 +327,18 @@
     if(allRows.some(p=>!p.name&&(p.today||p.work)))return notify('인원이나 작업내용을 입력한 줄의 공정명을 입력해주세요.');
     if(processes.some(p=>p.today<0||!Number.isInteger(p.today)))return notify('인원은 0 이상의 정수로 입력해주세요.');
     if(processes.some(p=>!p.today&&!p.work))return notify('입력한 공정의 인원 또는 작업내용을 입력해주세요.');
+    if(!liveEditing()){
+      if(!confirm('수정하던 일보가 이미 삭제되어 수정 내용을 저장할 수 없습니다.\n\n입력한 내용을 새 공사일보로 등록할까요?'))return notify('저장하지 않았습니다. 입력한 내용은 그대로 있습니다.');
+      editing=null;dirty=true;editorOpened();
+    }
     closeProcessList();
-    saving=true;
+    saving=true;dirty=true;
     const submitButton=$('#reportSubmit');
     const locked=$$('#dailyForm input,#dailyForm textarea,#dailyForm select,#dailyForm button,#closeDailyEditor').filter(control=>!control.disabled);
     locked.forEach(control=>{control.disabled=true;});submitButton.textContent='등록 중…';
     saveGauge.querySelector('progress').value=0;showSaveProgress('등록 준비 중',5);
-    const card=editing||document.createElement('button'),isNew=!editing;
-    let committed=false;
-    const backup=isNew?null:{html:card.innerHTML,data:{...card.dataset},processes:card.reportProcesses,photos:card.reportPhotos};
+    const isNew=!editing;
+    let committed=false,card=null,backup=null;
     try {
       if(!window.MIN_WORKS_USER)throw Error("로그인이 필요합니다.");if(editing&&!canDeleteReport(editing))throw Error("수정 권한이 없습니다.");
       window.MIN_WORKS_TRANSACTION=true;
@@ -345,6 +349,9 @@
       showSaveProgress('사진 준비 중',5);
       const photos=await photoData();
       showSaveProgress('일보 확인 중',10);
+      if(!liveEditing())throw Error('수정하던 일보가 삭제되었습니다.');
+      card=editing||document.createElement('button');
+      if(!isNew)backup={html:card.innerHTML,data:{...card.dataset},processes:card.reportProcesses,photos:card.reportPhotos};
       card.className='report-card';card.type='button';card.dataset.site=site;card.dataset.reportDate=date;card.dataset.note=readNote();
       if(isNew){card.dataset.author=currentUser||'관리자';card.dataset.authorTitle=currentUserTitle();card.dataset.createdAt=submitting.createdAt;card.dataset.recordId=submitting.id;}
       card.dataset.updatedAt=new Date().toISOString();card.dataset.checks='[]';
@@ -366,7 +373,7 @@
 
     } catch(error) {
       if(committed){showView(isNew?'dashboard':'daily');notify('공사일보를 저장했습니다.');console.warn('Report UI refresh failed',error);return;}
-      if(isNew)card.remove();else{card.innerHTML=backup.html;Object.keys(card.dataset).forEach(key=>delete card.dataset[key]);Object.assign(card.dataset,backup.data);card.reportProcesses=backup.processes;card.reportPhotos=backup.photos;}
+      if(isNew)card?.remove();else if(backup){card.innerHTML=backup.html;Object.keys(card.dataset).forEach(key=>delete card.dataset[key]);Object.assign(card.dataset,backup.data);card.reportProcesses=backup.processes;card.reportPhotos=backup.photos;}
       recalculate();renderPhotos();
       const message=error instanceof TypeError?'연결을 확인한 뒤 이어 올리기를 눌러주세요.':error.message||'연결을 확인해주세요.';
       notify('저장하지 못했습니다. 입력 내용은 유지됩니다. '+message);console.warn('Report save failed',error);
@@ -383,17 +390,17 @@
     updateDraftStatus();
   }
   /* 작성 취소: 이 기기에 보관한 초안과 수정 상태를 비웁니다. 회사 서버에 저장된 일보는 건드리지 않습니다. */
-  async function discardDraft(){
+  async function discardDraft(confirmed=false){
     if(saving||restoring)return;
     const active=draft,stored=storedDraft?.draft,legacy=Boolean(storedDraft?.legacy);
     const message=editing
       ?'일보 수정을 취소할까요?\n\n수정 중인 내용은 저장되지 않으며, 원래 공사일보는 그대로 유지됩니다.'
       :'작성 중인 공사일보를 지울까요?\n\n입력한 내용과 아직 등록하지 않은 사진이 이 기기에서 삭제되며 되돌릴 수 없습니다.';
-    if((dirty||editing||active||stored||legacy)&&!confirm(message))return;
+    if(confirmed!==true&&(dirty||editing||active||stored||legacy)&&!confirm(message))return;
     if(saving||restoring)return;
     clearTimeout(window.minWorksDraftTimer);closeProcessList();
     const wasEditing=Boolean(editing);
-    dirty=false;draft=null;storedDraft=null;draftSaved=false;editing=null;
+    dirty=false;draft=null;storedDraft=null;draftSaved=false;editing=null;editStart=null;
     for(const item of new Set([active,stored].filter(Boolean))){
       if(item.account&&item.id)await draftStore.complete(item).catch(error=>console.warn('Report draft discard failed',error));
     }
@@ -401,6 +408,34 @@
     form.reset();fillRows([]);clearPhotos();updateCumulative();
     closeDailyEditor();editorOpened();updateDraftAction();
     notify(wasEditing?'일보 수정을 취소했습니다.':'작성 중인 공사일보를 삭제했습니다.');
+  }
+  // 회사 자료가 새로 오면 일보 카드가 새것으로 바뀝니다. 수정 중인 일보를 번호로 다시 찾고, 삭제됐으면 false를 돌려줍니다.
+  function liveEditing(){
+    if(!editing||editing.isConnected)return true;
+    const fresh=editing.dataset.recordId&&cards().find(card=>card.dataset.recordId===editing.dataset.recordId);
+    if(!fresh)return false;
+    editing=fresh;return true;
+  }
+  const formState=()=>JSON.stringify([form.querySelector('select').value,form.querySelector('[type=date]').value,readNote(),readRows().filter(row=>row.name||row.today||row.work),[...draftPhotos.values()].map(photo=>[photo.key,photo.type])]);
+  // 열어 보기만 한 일보 수정은 남기지 않습니다. 남기면 다음 '쓰기'에서 그 일보가 열려 덮어쓰게 됩니다.
+  function dropUntouchedEdit(){
+    if(!editing||dirty||saving||restoring||draft?.started)return;
+    if(editStart&&formState()!==editStart.state){dirty=true;saveDraft();return;}
+    editing=null;editStart=null;draft=null;storedDraft=null;draftSaved=false;draftLookup=null;
+    form.reset();fillRows([]);fillNote('');clearPhotos();updateCumulative();editorOpened();
+    lookupDraft();
+  }
+  // 예전 버전이 남긴 '고친 것 없는 수정' 초안인지 봅니다.
+  function untouchedEditDraft(fields,photos){
+    if(!fields?.editId||fields.started)return false;
+    const card=cards().find(item=>item.dataset.recordId===fields.editId);
+    if(!card||fields.site!==card.dataset.site||fields.date!==card.dataset.reportDate)return false;
+    const note=value=>String(value||'').replace(/\s+/g,' ').trim();
+    if(note(fields.note)!==note(card.dataset.note))return false;
+    const rows=list=>JSON.stringify((list||[]).map(p=>[String(p.name||'').trim(),Number(p.today)||0,String(p.work||'').trim()]).filter(p=>p[0]||p[1]||p[2]));
+    if(rows(fields.processes)!==rows(entries(card)))return false;
+    const kept=(photos||[]).filter(photo=>!fields.photoKeys||fields.photoKeys.includes(photo.key)).sort((a,b)=>a.order-b.order),original=reportPhotos(card);
+    return kept.length===original.length&&kept.length===(fields.photoKeys?.length??kept.length)&&kept.every((photo,i)=>photo.server&&photo.server.src===original[i].src&&(photo.type||'')===(original[i].type||'현장사진'));
   }
   function accountKey(){
     const user=window.MIN_WORKS_USER;
@@ -439,10 +474,11 @@
   }
   function updateDraftAction(){
     const pending=dirty?draft:storedDraft?.draft||storedDraft?.legacy;
-    const action=pending?.started?'공사일보 이어 올리기':pending?'공사일보 이어 쓰기':'공사일보 작성';
+    const editingDraft=dirty?!!editing:!!pending?.editId;
+    const action=pending?.started?'공사일보 이어 올리기':editingDraft?'일보 수정 이어 하기':pending?'공사일보 이어 쓰기':'공사일보 작성';
     $('#writeDaily b').textContent=action;
     $('#writeDaily small').textContent=pending?'이 기기에 보관한 일보':'오늘 작업 바로 기록';
-    $('#mobileDailyStart').lastChild.textContent=pending?(pending.started?'이어 올리기':'일보 이어 쓰기'):'일보 작성';
+    $('#mobileDailyStart').lastChild.textContent=pending?(pending.started?'이어 올리기':editingDraft?'수정 이어 하기':'일보 이어 쓰기'):'일보 작성';
     $('#openDailyEditor').lastChild.textContent=' '+(pending?action:'공사일보 작성하기');
   }
   function saveDraftText(){
@@ -459,7 +495,9 @@
     const fields=collectDraft();
     if(!fields)return false;
     const active=draft;
-    const attachments=options.attachments||[];
+    const first=editStart?.draft===active?editStart:null;editStart=null;
+    // 수정을 시작하고 처음 저장할 때는 원래 있던 사진도 함께 보관합니다.
+    const attachments=[...(first?.photos||[]).filter(photo=>draftPhotos.has(photo.key)&&!options.attachments?.includes(photo)),...(options.attachments||[])];
     // Capture the picker selection before any conversion or upload takes place.
     const snapshots=attachments.map(photo=>({...photo}));
     const textSaved=draftStore.saveText(fields);
@@ -472,6 +510,7 @@
         active.replaces=null;
         for(const photo of snapshots){if(draftPhotos.has(photo.key))storedPhotos.add(photo.key);}
       }
+      if(first?.legacy)removeLegacyDraft();
     }catch(error){console.warn('Local report draft save failed',error);}
     finally{
       writes--;
@@ -512,6 +551,9 @@
           if(storedDraft.draft)await draftStore.complete(storedDraft.draft).catch(()=>{});
           else removeLegacyDraft();
           storedDraft=null;
+        }else if(untouchedEditDraft(storedDraft.draft,storedDraft.photos)){
+          await draftStore.complete(storedDraft.draft).catch(()=>{});
+          storedDraft=null;
         }
         updateDraftAction();
       })().catch(error=>console.warn('Local report draft read failed',error));
@@ -547,6 +589,7 @@
   }
   async function edit(card){
     if(saving||restoring||!card||!canDeleteReport(card))return;
+    dropUntouchedEdit();
     await lookupDraft();
     if(saving||restoring)return;
     const previous=draft||storedDraft?.draft||storedDraft?.legacy;
@@ -561,11 +604,12 @@
       form.querySelector('select').value=card.dataset.site;form.querySelector('[type=date]').value=card.dataset.reportDate;
       fillNote(card.dataset.note);fillRows(entries(card));
       const photos=await importLegacyPhotos(reportPhotos(card));applyPhotoRecords(photos);
-      dirty=true;
-      if(await saveDraft({attachments:photos,allowRestore:true})&&legacy)removeLegacyDraft();
+      // 아직 고친 것이 없으므로 초안을 만들지 않습니다. 처음 고칠 때 저장합니다.
+      dirty=false;editStart={draft:active,photos,legacy,state:formState()};
     }finally{restoring=false;form.inert=false;editorOpened();updateCumulative();}
   }
   async function restoreDraft(){
+    dropUntouchedEdit();
     if(restoring||dirty)return;
     restoring=true;form.inert=true;
     try{
@@ -589,13 +633,15 @@
       dirty=true;draftSaved=photos.length===(fields.photoKeys?.length??fields.photoCount??photos.length);
       applyPhotoRecords(photos);
       if(saved.legacy&&await saveDraft({attachments:photos,allowRestore:true}))removeLegacyDraft();
-      if(!draftSaved)notify('본문을 복구했습니다. 빠진 사진은 다시 선택해 주세요.');
+      if(fields.editId&&!editing)notify('수정하던 일보가 삭제되었거나 수정할 수 없어, 쓰던 내용을 새 일보로 불러왔습니다.');
+      else if(!draftSaved)notify('본문을 복구했습니다. 빠진 사진은 다시 선택해 주세요.');
       else if(draft.started)notify('보관한 일보를 불러왔습니다. 이어 올리기를 눌러주세요.');
     }catch(error){console.warn('Report draft restore failed',error);notify('임시저장한 일보를 확인하지 못했습니다.');}
     finally{restoring=false;form.inert=false;editorOpened();updateCumulative();}
   }
   window.MIN_WORKS_BATCH={submit,edit,refresh,renderViewer,today,briefing,recent,managers,updateCumulative,saveDraft,restoreDraft,editorOpened,queueRefresh,
-    addPhotos,photoUploadStarted,photoUploadFinished,hasDraft:()=>dirty||!!editing,
+    addPhotos,photoUploadStarted,photoUploadFinished,hasDraft:()=>dirty||!!editing,discardDraft,
+    pendingDraft:()=>({edit:!!editing,started:!!draft?.started,site:form.querySelector('select').value,date:form.querySelector('[type=date]').value}),
     openRecent:link=>{const card=sorted(link.dataset.reportSite)[0];if(card){showView('daily');card.click();}}};
   function initialize(){
     updateSuggestions();fillRows([]);
@@ -621,7 +667,8 @@
     // Explicit refreshes avoid observing every render and triggering observer loops.
     document.addEventListener('click',event=>{if(event.target.closest('[data-view],[data-menu-view],[data-go],.daily-filter button,#createSite,[data-site-edit],[data-site-delete],#deleteReport,#restoreStorageTrash,#saveIssue,#deleteIssue,#toggleIssueStatus'))queueRefresh();});
     window.addEventListener('minworks:reports-changed',queueRefresh);window.addEventListener('popstate',queueRefresh);
-    form.addEventListener('input',()=>{if(!restoring&&!saving){dirty=true;saveDraftText();}});
+    form.addEventListener('input',()=>{if(!restoring&&!saving){dirty=true;if(editStart)saveDraft();else saveDraftText();}});
+    $('#closeDailyEditor').addEventListener('click',()=>{if($('#dailyEditor').hidden)dropUntouchedEdit();});
     form.addEventListener('change',event=>{if(!restoring&&!saving&&event.target.type!=='file'){dirty=true;saveDraft();}});
     document.addEventListener('minworks:user-ready',lookupDraft);
     if(window.MIN_WORKS_USER)lookupDraft();

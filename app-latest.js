@@ -522,14 +522,14 @@ document.getElementById('createSite').addEventListener('click',()=>{
   if(endDate<startDate){notify('준공일은 착공일보다 빠를 수 없습니다.');return}
   const amount=parseMoneyInput(document.getElementById('newSiteAmount').value),extra=parseMoneyInput(document.getElementById('newSiteExtraAmount').value);
   const createButton=document.getElementById('createSite'),siteId=crypto.randomUUID();creatingSite=true;createButton.disabled=true;modal.classList.remove('show');
-  const card=document.createElement('article');card.className='site-card';card.dataset.site=name;card.dataset.siteId=siteId;card.dataset.amount=amount;card.dataset.extraAmount=extra;card.tabIndex=0;card.innerHTML=`<div class="site-color green"></div><div class="site-main"><div class="site-top"><span class="tag">${type}</span><span>신규</span></div><h3>${name}</h3><p>공사금액 ${won(amount)} · 추가 예상 ${won(extra)}</p><div class="progress-row"><div class="progress"><i style="width:0%"></i></div><b>0%</b></div></div>`;
+  const card=document.createElement('article');card.className='site-card';card.dataset.site=name;card.dataset.siteId=siteId;card.dataset.amount=amount;card.dataset.extraAmount=extra;card.tabIndex=0;card.innerHTML=`<div class="site-color green"></div><div class="site-main"><div class="site-top"><span class="tag">${type}</span><span>신규</span></div><h3>${issueEscape(name)}</h3><p>공사금액 ${won(amount)} · 추가 예상 ${won(extra)}</p><div class="progress-row"><div class="progress"><i style="width:0%"></i></div><b>0%</b></div></div>`;
   document.querySelector('.site-list').prepend(card);attachHomeSiteCard(card);
-  const row=document.createElement('div');row.className='table-row site-table-row';row.dataset.siteRow=name;row.dataset.siteId=siteId;row.dataset.client=document.getElementById('newSiteClient')?.value.trim()||'';card.dataset.client=row.dataset.client;row.dataset.startDate=startDate;row.dataset.endDate=endDate;row.innerHTML=`<span><b>${name}</b><small>${type} · ${startDate} ~ ${endDate}</small></span><span class="site-manager">일보 미등록</span><button class="progress-edit" data-progress="0"><div class="inline-progress"><i style="width:0%"></i></div><b>0%</b><span class="material-symbols-rounded">edit</span></button><button class="recent-report-link" data-report-site="${name}">일보 없음</button><span><em class="status ok">신규</em></span>`;
+  const row=document.createElement('div');row.className='table-row site-table-row';row.dataset.siteRow=name;row.dataset.siteId=siteId;row.dataset.client=document.getElementById('newSiteClient')?.value.trim()||'';card.dataset.client=row.dataset.client;row.dataset.startDate=startDate;row.dataset.endDate=endDate;row.innerHTML=`<span><b>${issueEscape(name)}</b><small>${type} · ${startDate} ~ ${endDate}</small></span><span class="site-manager">일보 미등록</span><button class="progress-edit" data-progress="0"><div class="inline-progress"><i style="width:0%"></i></div><b>0%</b><span class="material-symbols-rounded">edit</span></button><button class="recent-report-link" data-report-site="${issueEscape(name)}">일보 없음</button><span><em class="status ok">신규</em></span>`;
   document.querySelector('.site-table').appendChild(row);window.MIN_WORKS_BATCH?.queueRefresh();attachRecentReportLink(row.querySelector('.recent-report-link'));window.refreshProjectStatuses?.();
   ['issueSite','paymentSite','receivableSite'].forEach(id=>{const option=document.createElement('option');option.textContent=name;document.getElementById(id)?.appendChild(option)});
   syncOperationalSiteOptions();
   let budgets=document.getElementById('siteBudgetSummary');if(!budgets){budgets=document.createElement('section');budgets.id='siteBudgetSummary';budgets.className='site-budget-summary';budgets.innerHTML='<div class="panel-head"><div><p class="eyebrow">SITE BUDGET</p><h2>현장 계약금액</h2></div></div>';const budgetAnchor=document.querySelector('.finance-tabs');if(budgetAnchor)budgetAnchor.before(budgets);else document.getElementById('financeView')?.appendChild(budgets)}
-  const budget=document.createElement('article');budget.innerHTML=`<div><b>${name}</b><small>${type}</small></div><span>공사금액 <strong>${won(amount)}</strong></span><span>추가 예상 <strong>${won(extra)}</strong></span><em>총 예상 ${won(amount+extra)}</em>`;budgets.appendChild(budget);
+  const budget=document.createElement('article');budget.innerHTML=`<div><b>${issueEscape(name)}</b><small>${type}</small></div><span>공사금액 <strong>${won(amount)}</strong></span><span>추가 예상 <strong>${won(extra)}</strong></span><em>총 예상 ${won(amount+extra)}</em>`;budgets.appendChild(budget);
   ['newSiteName','newSiteStart','newSiteEnd','newSiteAmount','newSiteExtraAmount'].forEach(id=>document.getElementById(id).value='');applyExtendedSettings();notify('새 현장과 공사금액을 등록했습니다.');setTimeout(()=>{creatingSite=false;createButton.disabled=false},800);
 });
 modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show')});
@@ -794,7 +794,7 @@ document.getElementById('saveReceivable').addEventListener('click',()=>{
 
 // 현장 이슈 등록 및 현장 탭 연동
 const issueFormModal=document.getElementById('issueFormModal'),issuePeek=document.getElementById('issuePeek');
-const issueEscape=value=>{const span=document.createElement('span');span.textContent=String(value??'');return span.innerHTML};
+const issueEscape=value=>{const span=document.createElement('span');span.textContent=String(value??'');return span.innerHTML.replace(/"/g,'&quot;')};
 const issueDueLabel=document.createElement('label');issueDueLabel.innerHTML='완료 기한<input id="issueDue" type="date">';issueFormModal.querySelector('.issue-form-grid').appendChild(issueDueLabel);
 const issueFilterButtons=[...document.querySelectorAll('.issue-summary button')];['all','urgent','active','complete'].forEach((key,index)=>issueFilterButtons[index].dataset.issueFilter=key);
 function refreshIssueSummary(){const cards=[...document.querySelectorAll('.issue-detail-card')],counts=[cards.length,cards.filter(c=>c.dataset.urgency==='urgent').length,cards.filter(c=>c.dataset.status!=='complete').length,cards.filter(c=>c.dataset.status==='complete').length];issueFilterButtons.forEach((button,index)=>button.textContent=['전체 ','긴급 ','진행 중 ','완료 '][index]+counts[index]);}
@@ -1460,7 +1460,7 @@ applyExtendedSettings();
     list.querySelectorAll('[data-site-pdf]').forEach(button=>button.addEventListener('click',()=>openSitePdf(button.closest('[data-storage-site]').dataset.storageSite)));
     list.querySelectorAll('[data-site-clean]').forEach(button=>button.addEventListener('click',()=>requestSiteCleanup(button.closest('[data-storage-site]').dataset.storageSite)));
   }
-  function reportText(card){const processes=Array.isArray(card.reportProcesses)?card.reportProcesses:[];return [`MIN WORKS 공사일보`,`현장: ${card.dataset.site||''}`,`작성일: ${card.dataset.reportDate||''}`,`작성자: ${card.querySelector('.report-author b')?.textContent||''}`,`요약: ${card.querySelector('div>p')?.textContent||''}`,...processes.map(item=>`${item.name}: 금일 ${item.today||0}명 / 누계 ${item.cumulative||0}명 / ${item.work||'작업내용 없음'}`)].join('\r\n')}
+  function reportText(card){const processes=Array.isArray(card.reportProcesses)?card.reportProcesses:[];return [`MIN WORKS 공사일보`,`현장: ${card.dataset.site||''}`,`작성일: ${card.dataset.reportDate||''}`,`작성자: ${card.querySelector('.report-author b')?.textContent||''}`,`요약: ${card.querySelector('div>p')?.textContent||''}`,`총출력: ${processes.reduce((sum,item)=>sum+(Number(item.today)||0),0)}명`,...processes.map(item=>`${item.name}: 금일 ${item.today||0}명 / 누계 ${item.cumulative||0}명 / ${item.work||'작업내용 없음'}`),'',`특이사항:`,(card.dataset.note||'없음').replace(/\r?\n/g,'\r\n')].join('\r\n')}
   // PC 크롬·엣지에서는 저장할 위치를 먼저 고릅니다. 지원하지 않는 기기(아이폰 등)는 기기의 기본 위치로 내려받습니다.
   async function pickZipTarget(name){
     if(!window.showSaveFilePicker)return null;
@@ -1506,13 +1506,46 @@ applyExtendedSettings();
   function crc32(data){let crc=0xffffffff;for(const value of data)crc=crcTable[(crc^value)&255]^(crc>>>8);return (crc^0xffffffff)>>>0}
   function le16(value){return new Uint8Array([value&255,(value>>>8)&255])}function le32(value){return new Uint8Array([value&255,(value>>>8)&255,(value>>>16)&255,(value>>>24)&255])}function concat(...arrays){const length=arrays.reduce((sum,array)=>sum+array.length,0),result=new Uint8Array(length);let offset=0;arrays.forEach(array=>{result.set(array,offset);offset+=array.length});return result}
   function openSitePdf(site){const button=document.querySelector('.all-reports-pdf');if(!button)return notify('PDF 내보내기 기능을 찾지 못했습니다.');button.click();setTimeout(()=>{const select=document.querySelector('.report-download-modal .report-site-select select');if(select&&[...select.options].some(option=>option.value===site)){select.value=site;select.dispatchEvent(new Event('change'))}},0)}
-  function markExported(site,type){const exported=read(EXPORTED_KEY,{});exported[site]={type,at:new Date().toISOString()};localStorage.setItem(EXPORTED_KEY,JSON.stringify(exported))}
-  function requestSiteCleanup(site){const exported=read(EXPORTED_KEY,{});if(!exported[site]){notify('안전을 위해 ZIP 또는 PDF로 먼저 내보내주세요.');return}if(!confirm(trashQuestion(site)))return;moveSiteToTrash(site)}
+  function markExported(site,type){const exported=read(EXPORTED_KEY,{});exported[site]={type,at:new Date().toISOString(),reports:Object.fromEntries(cards().filter(card=>card.dataset.site===site).map(card=>[recordId(card,'reports'),reportStamp(card)]))};localStorage.setItem(EXPORTED_KEY,JSON.stringify(exported))}
+  const reportStamp=card=>card.dataset.updatedAt||card.dataset.createdAt||'';
+  // 내보낸 뒤에 새로 쓰거나 고친 일보 수. 예전 기록에는 일보 목록이 없고 ZIP에 특이사항도 빠져 있어 다시 받게 합니다.
+  function notExported(site){const saved=read(EXPORTED_KEY,{})[site],list=cards().filter(card=>card.dataset.site===site);return saved?.reports?list.filter(card=>saved.reports[recordId(card,'reports')]!==reportStamp(card)).length:list.length}
+  function requestSiteCleanup(site){const exported=read(EXPORTED_KEY,{});if(!exported[site]){notify('안전을 위해 ZIP 또는 PDF로 먼저 내보내주세요.');return}const missing=notExported(site);if(missing){notify(`내보낸 파일에 없는 일보가 ${missing}건 있습니다. ZIP 또는 PDF로 다시 내보낸 뒤 정리해 주세요.`);return}if(!confirm(trashQuestion(site)))return;moveSiteToTrash(site)}
   function trashQuestion(site){const count=cards().filter(card=>card.dataset.site===site).length;return `${site} 현장의 공사일보 ${count}건을 모두 휴지통으로 옮길까요?\n\n다른 직원 화면에서도 사라집니다. 7일 안에 이 기기에서만 복구할 수 있습니다.`}
-  function moveSiteToTrash(site){const trash=read(TRASH_KEY,[]),selected=cards().filter(card=>card.dataset.site===site);selected.forEach(card=>{trash.push({site,html:card.outerHTML,photos:cardPhotos(card),processes:card.reportProcesses||[],deletedAt:Date.now()})});try{localStorage.setItem(TRASH_KEY,JSON.stringify(trash))}catch{notify('기기 저장공간이 부족해 휴지통으로 옮기지 않았습니다. 자료는 그대로 있습니다.');return}selected.forEach(card=>card.remove());document.querySelectorAll('.date-group').forEach(group=>{if(!group.querySelector('.report-card'))group.remove()});window.refreshMinWorksSummary?.();refreshStorage();notify(`${site} 자료를 휴지통으로 이동했습니다.`)}
+  function moveSiteToTrash(site){const trash=read(TRASH_KEY,[]),selected=cards().filter(card=>card.dataset.site===site);selected.forEach(card=>{trash.push({site,html:card.outerHTML,photos:cardPhotos(card),processes:card.reportProcesses||[],deletedAt:Date.now()})});try{localStorage.setItem(TRASH_KEY,JSON.stringify(trash))}catch{notify('기기 저장공간이 부족해 휴지통으로 옮기지 않았습니다. 자료는 그대로 있습니다.');return}selected.forEach(card=>card.remove());window.MIN_WORKS_BATCH?.refresh();window.refreshMinWorksSummary?.();refreshStorage();notify(`${site} 자료를 휴지통으로 이동했습니다.`)}
   function renderTrash(){purgeExpiredTrash();const trash=read(TRASH_KEY,[]),count=document.getElementById('storageTrashCount');if(count)count.textContent=`${trash.length}개 자료 · 7일 후 영구 삭제`}
   function purgeExpiredTrash(){const limit=Date.now()-7*86400000,trash=read(TRASH_KEY,[]),kept=trash.filter(item=>Number(item.deletedAt)>limit);if(kept.length!==trash.length)localStorage.setItem(TRASH_KEY,JSON.stringify(kept))}
-  function restoreTrash(){const trash=read(TRASH_KEY,[]),target=document.getElementById('todayReports');if(!trash.length)return notify('복구할 자료가 없습니다.');trash.forEach(item=>{const wrap=document.createElement('div');wrap.innerHTML=item.html;const card=wrap.firstElementChild;if(!card)return;card.reportPhotos=item.photos||[];card.reportProcesses=item.processes||[];target.prepend(card);window.attachReportCard?.(card)});localStorage.setItem(TRASH_KEY,'[]');refreshStorage();window.refreshMinWorksSummary?.();notify('휴지통 자료를 모두 복구했습니다.')}
+  // 회사 서버에 저장된 것을 확인한 뒤에만 휴지통을 비웁니다. 실패하면 화면을 되돌리고 휴지통은 그대로 둡니다.
+  let restoringTrash=false;
+  async function restoreTrash(){
+    if(restoringTrash||window.MIN_WORKS_TRANSACTION)return notify('다른 저장이 끝난 뒤 다시 눌러 주세요.');
+    const trash=read(TRASH_KEY,[]);if(!trash.length)return notify('복구할 자료가 없습니다.');
+    const button=document.getElementById('restoreStorageTrash'),added=[];
+    restoringTrash=true;if(button)button.disabled=true;window.MIN_WORKS_TRANSACTION=true;
+    const redraw=()=>{window.MIN_WORKS_BATCH?.refresh();window.refreshMinWorksSummary?.()};
+    try{
+      if(!window.MIN_WORKS_CLOUD)throw Error('회사 자료 연결을 확인해 주세요.');
+      notify('휴지통 자료를 회사 자료로 되돌리는 중입니다.');
+      redraw();
+      const target=document.getElementById('todayReports'),known=new Set(cards().map(card=>recordId(card,'reports')));
+      trash.forEach(item=>{
+        const wrap=document.createElement('div');wrap.innerHTML=item.html;const card=wrap.firstElementChild;if(!card)return;
+        // 이미 목록에 있는 일보는 두 번 넣지 않습니다.
+        const id=recordId(card,'reports');if(known.has(id))return;known.add(id);
+        card.reportPhotos=item.photos||[];card.reportProcesses=item.processes||[];target.prepend(card);window.attachReportCard?.(card);added.push(card);
+      });
+      redraw();
+      await window.MIN_WORKS_CLOUD.saveNow();
+      localStorage.setItem(TRASH_KEY,'[]');
+      notify(added.length?`공사일보 ${added.length}건을 복구했습니다.`:'휴지통에 있던 일보는 이미 목록에 있습니다.');
+    }catch(error){
+      console.warn('Trash restore failed',error);added.forEach(card=>card.remove());redraw();
+      notify('복구하지 못했습니다. 자료는 휴지통에 그대로 있습니다. '+(error instanceof TypeError?'인터넷 연결을 확인해 주세요.':error.message||''));
+    }finally{
+      await new Promise(resolve=>setTimeout(resolve,0));
+      window.MIN_WORKS_TRANSACTION=false;restoringTrash=false;if(button)button.disabled=false;refreshStorage();
+    }
+  }
   function emptyTrash(){const trash=read(TRASH_KEY,[]);if(!trash.length)return notify('휴지통이 비어 있습니다.');if(!confirm(`${trash.length}개 자료를 영구 삭제할까요? 복구할 수 없습니다.`))return;localStorage.setItem(TRASH_KEY,'[]');refreshStorage();notify('휴지통을 비웠습니다.')}
   function offerRetention(site,type){if(!site)return;if(window.MIN_WORKS_TEST){if(type!=='PDF')markExported(site,type);return;}markExported(site,type);setTimeout(()=>{if(confirm(`${site} 내보내기가 완료되었습니다. 앱 자료를 30일간 더 보관할까요?`)){const retention=read(RETENTION_KEY,{});retention[site]={until:Date.now()+30*86400000,type};localStorage.setItem(RETENTION_KEY,JSON.stringify(retention));notify('30일 보관으로 설정했습니다.')}else if(confirm(trashQuestion(site)))moveSiteToTrash(site)},1200)}
   function escapeHtml(value){return String(value||'').replace(/[&<>'"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]))}
@@ -1566,10 +1599,10 @@ applyExtendedSettings();
     const reportCards=[...document.querySelectorAll('.report-card')];
     const photoItems=reportCards.filter(card=>card.dataset.reportDate===(window.MIN_WORKS_BATCH?.today()||new Date().toLocaleDateString('en-CA'))).flatMap(card=>(Array.isArray(card.reportPhotos)?card.reportPhotos:[]).map(photo=>({card,photo}))).slice(0,8);
     if(!photoItems.length)strip.innerHTML='<div class="home-extra-empty"><span class="material-symbols-rounded">photo_camera</span><b>오늘 등록된 현장 사진이 없습니다.</b><small>공사일보에 사진을 올리면 여기에 표시됩니다.</small></div>';
-    photoItems.forEach(({card,photo})=>{const button=document.createElement('button');button.innerHTML=`<img src="${photo.src}" alt=""><span><b>${card.dataset.site}</b><small>${photo.type||'현장사진'} · ${card.dataset.author||'작성자'}</small></span>`;button.addEventListener('click',()=>card.click());strip.appendChild(button)});
+    photoItems.forEach(({card,photo})=>{const button=document.createElement('button');button.innerHTML=`<img src="${issueEscape(photo.src)}" alt=""><span><b>${issueEscape(card.dataset.site)}</b><small>${issueEscape(photo.type||'현장사진')} · ${issueEscape(card.dataset.author||'작성자')}</small></span>`;button.addEventListener('click',()=>card.click());strip.appendChild(button)});
     const list=issueHost.querySelector('.home-issue-list'),issues=[...document.querySelectorAll('.issue-detail-card')].filter(card=>card.dataset.status!=='complete');list.replaceChildren();issueHost.querySelector('.count-badge').textContent=issues.length;
     if(!issues.length)list.innerHTML='<div class="home-extra-empty"><b>현재 진행 중인 이슈가 없습니다.</b></div>';
-    issues.slice(0,5).forEach(card=>{const button=document.createElement('button');const urgent=card.dataset.urgency==='urgent';const owner=card.querySelector('.issue-meta span')?.textContent?.replace(/^person\s*/,'').trim()||'담당자 미지정';button.innerHTML=`<i class="${urgent?'urgent':''}"></i><span><b>${card.dataset.issueCard}</b><small>${card.querySelector('h3')?.textContent||'현장 이슈'} · ${owner}</small></span><em>${urgent?'긴급':'일반'}</em>`;button.addEventListener('click',()=>card.click());list.appendChild(button)});
+    issues.slice(0,5).forEach(card=>{const button=document.createElement('button');const urgent=card.dataset.urgency==='urgent';const owner=card.querySelector('.issue-meta span')?.textContent?.replace(/^person\s*/,'').trim()||'담당자 미지정';button.innerHTML=`<i class="${urgent?'urgent':''}"></i><span><b>${issueEscape(card.dataset.issueCard)}</b><small>${issueEscape(card.querySelector('h3')?.textContent||'현장 이슈')} · ${issueEscape(owner)}</small></span><em>${urgent?'긴급':'일반'}</em>`;button.addEventListener('click',()=>card.click());list.appendChild(button)});
   }
 
   const SITE_KEY='minWorksSiteStateV28';
@@ -2578,7 +2611,7 @@ window.MIN_WORKS_CONFIG = Object.freeze({
     const button = document.createElement('button');
     button.id = 'securityUserButton';
     button.className = `security-user-button ${user.role === 'admin' ? 'admin' : ''}`;
-    button.innerHTML = `<span class="material-symbols-rounded">${user.role === 'admin' ? 'admin_panel_settings' : 'account_circle'}</span><span>${user.role === 'admin' ? '직원 관리' : user.name}</span>`;
+    button.innerHTML = `<span class="material-symbols-rounded">${user.role === 'admin' ? 'admin_panel_settings' : 'account_circle'}</span><span>${user.role === 'admin' ? '직원 관리' : issueEscape(user.name)}</span>`;
     button.addEventListener('click', () => user.role === 'admin' ? openAdminPanel() : window.MIN_WORKS_EMPLOYEE_ACCOUNT?.open({logout:confirmLogout}));
     actions.appendChild(button);
   }

@@ -969,6 +969,7 @@ function createState(){
   return {
     project:{
       id:uid(),
+      cropSaved:1,
       siteName:'',
       documentTitle:'준공사진대지',
       locationName:'',
@@ -2604,7 +2605,13 @@ async function performAutosave(){
       dirtyAssets.forEach(a=>assetStore.put(a));
       const keysReq=assetStore.index('projectId').getAllKeys(IDBKeyRange.only(projectId));
       keysReq.onsuccess=()=>{
-        keysReq.result.forEach(key=>{if(!validKeys.has(key))assetStore.delete(key);});
+        keysReq.result.forEach(key=>{
+          if(validKeys.has(key))return;
+          assetStore.delete(key);
+          // 되돌리기로 사진이 돌아오면 원본을 다시 저장하도록 표시합니다.
+          const a=assetMap.get(String(key).slice(projectId.length+1));
+          if(a)a.persisted=false;
+        });
       };
       tx.oncomplete=res;
       tx.onerror=()=>rej(tx.error);
@@ -2647,6 +2654,15 @@ function saveToDB(){
   return autosaveInFlight;
 }
 
+// v142 전에는 '위치 초기화'가 채우기(cover)로 저장됐지만 사진 전체가 인쇄됐습니다. 그때 저장한 프로젝트는 전체 보기로 맞춥니다.
+function keepWholePhotos(s){
+  if(!s.project||s.project.cropSaved)return;
+  for(const p of s.photos||[]){
+    if(p.fitMode==='cover'&&(p.zoom||1)===1&&!p.x&&!p.y)p.fitMode='contain';
+  }
+  s.project.cropSaved=1;
+}
+
 async function loadFromDB(id){
   try{
     const db=await openDB();
@@ -2670,6 +2686,7 @@ async function loadFromDB(id){
       assetMap.set(a.id,{blob:a.blob,thumbBlob:a.thumbBlob,url:URL.createObjectURL(a.blob),thumbUrl:URL.createObjectURL(a.thumbBlob||a.blob),persisted:usingSeparateAssets});
     }
     const s=rec.state;
+    keepWholePhotos(s);
     state.project=s.project;
     state.photos=s.photos;
     state.pageOverrides=s.pageOverrides||{};
@@ -2864,6 +2881,7 @@ $('packageInput').onchange=async e=>{
     const pj=entries.get('project.json');
     if(!pj)throw new Error('project.json 메타데이터가 존재하지 않습니다.');
     const s=JSON.parse(new TextDecoder().decode(pj));
+    keepWholePhotos(s);
     cleanupAllUrls();
     assetMap=new Map();
     for(let i=0;i<s.photos.length;i++){

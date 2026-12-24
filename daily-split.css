@@ -102,3 +102,12 @@ body.ui-v54.mw-compact .has-step>input{order:2;height:48px;padding:0!important;t
 body.ui-v54.mw-compact .has-step>.people-step.plus{order:3}
 body.ui-v54.mw-compact .has-step>i{display:none}
 body.ui-v54.mw-compact .cumulative-field input{height:48px}
+/* 쓰던 일보가 있을 때 묻는 창 */
+.daily-resume{width:min(92vw,400px);padding:22px;border:0;border-top:2px solid #111;border-radius:0;background:#fff;color:var(--ds-ink,#111)}
+.daily-resume::backdrop{background:rgba(0,0,0,.45)}
+.daily-resume h3{margin:0 0 10px;font-size:19px;font-weight:600}
+.daily-resume p{margin:0 0 6px;font-size:16px;overflow-wrap:anywhere}
+.daily-resume .daily-resume-note{margin-bottom:16px;font-size:14.5px;color:var(--ds-sub,#666)}
+.daily-resume button{display:block;width:100%;min-height:48px;margin-top:8px;border:1px solid var(--ds-line,#ddd);border-radius:0;background:#fff;color:var(--ds-ink,#111);font:inherit;font-size:16px;cursor:pointer}
+.daily-resume button.primary{border-color:#111;background:#111;color:#fff}
+.daily-resume button.daily-resume-close{border-color:transparent;color:var(--ds-sub,#666)}

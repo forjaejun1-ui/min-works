@@ -69,7 +69,7 @@ nav .active-site-summary .site-count-badge{font-size:11px;font-weight:850;color:
 .process-row[aria-expanded="true"] b{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .process-row[aria-expanded="true"] .process-work{white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .process-empty{margin:0;padding:20px 10px;text-align:center;color:#7d887b;font-size:12px}
-.report-note{margin:0;padding:4px 9px;border-top:1px solid #e7ece4;font-size:11px;line-height:1.35;color:#5f6d5c;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.report-note{margin:0;padding:4px 9px;border-top:1px solid #e7ece4;font-size:11px;line-height:1.35;color:#5f6d5c;overflow-wrap:anywhere}
 .report-note b{color:#3d5733}
 .photos{min-height:75px;gap:6px}
 .photos button{border-radius:13px;background:#e5ece6}

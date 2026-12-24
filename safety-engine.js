@@ -29,6 +29,32 @@ DOCUMENTS.push({id:"photo-ledger-pro-v1",title:"사진대지 작성",category:"�
 const DOC_MAP=Object.fromEntries(DOCUMENTS.map(d=>[d.id,d]));
 const paper=root.querySelector('[data-safety-id="paper"]');
 const status=root.querySelector('[data-safety-id="status"]');
+// 퇴사자 이름이 작성 중이던 서류에 남아 있으면 한 번 비웁니다. 공개 코드에 이름을 적지 않으려고 바꾼 숫자로만 비교합니다.
+(()=>{
+ const DONE='minWorksNameCleanV145',GONE=149933957;
+ if(localStorage.getItem(DONE))return;
+ const hash=text=>{let n=5381;for(const c of text)n=(Math.imul(n,33)^c.charCodeAt(0))>>>0;return n};
+ const isGone=value=>typeof value==='string'&&/^.{3}\s*(소장|부장|차장|과장|대리|주임|사원|이사|상무|대표|실장|팀장|반장)?$/.test(value.trim())&&hash(value.trim().slice(0,3))===GONE;
+ let changed=false;
+ const clean=value=>{
+  if(isGone(value)){changed=true;return ''}
+  if(Array.isArray(value))return value.map(clean);
+  if(value&&typeof value==='object'){
+   // TBM 참석자는 서명도 함께 지웁니다.
+   if(Array.isArray(value.names)&&Array.isArray(value.signs))value.names.forEach((name,i)=>{if(isGone(name))value.signs[i]=null});
+   for(const key of Object.keys(value))value[key]=clean(value[key]);
+  }
+  return value;
+ };
+ try{
+  for(const key of Object.keys(localStorage).filter(key=>/^SafetyV27:(Draft:|Form06:|TBMToolV23$)/.test(key)||key==='riskAssessmentSharedHtml')){
+   let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch{continue}
+   changed=false;saved=clean(saved);
+   if(changed)localStorage.setItem(key,JSON.stringify(saved));
+  }
+  localStorage.setItem(DONE,'1');
+ }catch(error){console.warn('Saved name cleanup skipped',error)}
+})();
 let currentId=localStorage.getItem('SafetyV27:Current');
 if(!currentId||!DOC_MAP[currentId]) currentId='msds-education-result';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1461,7 +1487,7 @@ render=function(){
 
  if(currentId==='risk-assessment'){
   root.classList.add('risk-tool-editor');root.classList.remove('tbm-tool-editor');root.querySelector('[data-safety-id="pageTitle"]').textContent='위험성평가표';
-  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v143" style="display:block;width:100%;height:1600px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="riskToolFrame" title="위험성평가표 작성" src="risk-tool.html?v=v145" style="display:block;width:100%;height:1600px;border:0"></iframe>';
   ['newBtn','printBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=false);
   ['excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='위험성평가표 · 자동 임시저장';
@@ -1471,7 +1497,7 @@ render=function(){
  if(currentId==='photo-ledger-pro-v1'){
   root.classList.remove('new-hire-print-editor','risk-tool-editor','tbm-tool-editor','document-form-editor');
   root.querySelector('[data-safety-id="pageTitle"]').textContent='사진대지 작성';
-  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=v142" style="display:block;width:100%;height:1900px;border:0"></iframe>';
+  paper.innerHTML='<iframe id="photoLedgerFrame" title="사진대지 작성" scrolling="no" src="photo-ledger-pro-v1.html?v=v145" style="display:block;width:100%;height:1900px;border:0"></iframe>';
   ['newBtn','printBtn','excelBtn','pdfBtn','resetBtn','exportBtn'].forEach(id=>root.querySelector('[data-safety-id="'+id+'"]').hidden=true);
   root.querySelector('[data-safety-id="mode"]').textContent='사진 등록 · 사진대지 편집 · PDF 출력';
   root.dispatchEvent(new CustomEvent('safety-render',{detail:{id:currentId,preview:false}}));return;

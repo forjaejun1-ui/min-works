@@ -5,7 +5,7 @@ importScripts('/min-works/push-sw.js?v=v138');
    - 주소에 ?v= 버전이 붙은 파일과 assets 폴더 파일은 저장본을 먼저 씁니다(현장 통신이 느려도 바로 열림).
      파일을 고치면 반드시 ?v= 값을 올리고 CACHE 이름도 바꿔 주세요. (tools/check-versions.mjs 로 검사)
    - 페이지(화면 주소)는 인터넷을 먼저 확인하되 4초 안에 답이 없으면 저장본으로 엽니다. */
-const CACHE = 'min-works-v144-patch-pages';
+const CACHE = 'min-works-v145-safe-reports';
 const FONT_CACHE = 'min-works-fonts-v1';
 const CORE = [
   './formal-letter.js?v=letters114',
@@ -26,16 +26,16 @@ const CORE = [
   './',
   './device-session.js?v=63',
   './mobile-update.css?v=v134',
-  './index.html?v=v144',
+  './index.html?v=v145',
   './app-latest.css?v=v137',
   './ui-foundation.css?v=v134',
   './ui-modern.css?v=v140',
   './ui-linear.css?v=v134',
   './report-draft-store.js?v=resume116',
-  './report-update.js?v=v141',
-  './report-update.css?v=v134',
-  './daily-split.js?v=v134',
-  './daily-split.css?v=v134',
+  './report-update.js?v=v145',
+  './report-update.css?v=v145',
+  './daily-split.js?v=v145',
+  './daily-split.css?v=v145',
   './documents-update.js?v=mobile112',
   './documents-update.css?v=v134',
   './navigation-refresh.js?v=letters114',
@@ -45,16 +45,16 @@ const CORE = [
   './scroll-line.js?v=v135',
   './plan-theme.css?v=v135',
   './schedule-share.js?v=v134',
-  './app-latest.js?v=v142',
+  './app-latest.js?v=v145',
   './issue-owner-sync.js?v=issues22',
-  './patch-notes-current.js?v=v144',
+  './patch-notes-current.js?v=v145',
   './my-signature.js?v=sign122',
   './qa-board.js?v=v144',
   './qa-board.css?v=v144',
   './ui-experience.js?v=v136',
   './manifest.webmanifest?v=v138',
   './reader-admin.js?v=v140',
-  './safety-engine.js?v=v143',
+  './safety-engine.js?v=v145',
   './safety-enhancements.js?v=safety124',
   './safety-forms.css?v=v134',
   './safety-native.js?v=v142',
@@ -90,7 +90,7 @@ const OPTIONAL = [
   './assets/share-min-works-plus-building.png',
   './reader.html',
   './reader.js?v=v134',
-  './reader.css?v=v134',
+  './reader.css?v=v145',
   './reader.webmanifest?v=v138',
   './plus-auth.js?v=v138',
   './plus-auth.css?v=v136',
@@ -105,8 +105,8 @@ const OPTIONAL = [
   './worker-pledge-print.html?v=v134',
   './ppe-print.html?v=v134',
   './tbm-tool.html?v=v134',
-  './risk-tool.html?v=v143',
-  './photo-ledger-pro-v1.html?v=v142'
+  './risk-tool.html?v=v145',
+  './photo-ledger-pro-v1.html?v=v145'
 ];
 const ASSETS = CORE.concat(OPTIONAL);
 const NAV_TIMEOUT = 4000;
@@ -149,7 +149,7 @@ async function networkFirst(request, isPage) {
   const cached = await caches.match(request, {ignoreSearch:isPage});
   if (cached) return cached;
   if (isPage) {
-    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v144');
+    const page = await caches.match(new URL(request.url).pathname.endsWith('/reader.html') ? './reader.html' : './index.html?v=v145');
     if (page) return page;
   }
   return network; // 저장본도 없으면 늦더라도 인터넷 응답을 기다립니다.

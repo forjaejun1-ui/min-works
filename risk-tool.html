@@ -4640,7 +4640,7 @@ function getSelectedTradeLibrary(name){
 
 
 let state = {
-  schemaVersion:74,
+  schemaVersion:75,
   documentId:"main-risk-assessment",
   assessmentType:"initial",
   fields:{},
@@ -5623,7 +5623,8 @@ function processPage(t,pageNo){
   const seen={method:new Set(),measure:new Set(),technicalReview:new Set(),managementReview:new Set()};
   chunk.forEach((r,li)=>{
     ["method","measure","technicalReview","managementReview"].forEach(k=>{
-      if(seen[k].has(r[k])){
+      // 직접 쓴 칸은 같은 글이 있어도 바꾸지 않습니다.
+      if(seen[k].has(r[k])&&!r._manual?.[k]){
         const x=rowSpecificTexts(t.name,r.work||"",r.tools||"",r.hazard||"",r.why||"",r.how||"",ci*2+li+2);
         r[k]=k==="technicalReview"?x.tech:(k==="managementReview"?x.admin:x[k]);
       }
@@ -6449,6 +6450,14 @@ function importJson(ev){
  if(!state.fields)state.fields={};
  // v142: 예전 버전이 모든 기기에 넣던 점검담당자 기본값을 한 번 지웁니다. 이후에는 현장 담당자를 따릅니다.
  if(loadedSchema<74 && state.fields.checkerName==="임수범") state.fields.checkerName="";
+ // v145: 이전 버전이 저장한 작업기간은 직접 고친 값이 아니므로 현장 기간을 다시 따르게 합니다.
+ if(loadedSchema<74) state.fields.periodLinked=[state.fields.workPeriodStart||"",state.fields.workPeriodEnd||""].join("|");
+ // v145: 다른 현장 담당자가 점검담당자로 잘못 남아 있으면 한 번 비웁니다. 이후 이 현장 담당자가 들어갑니다.
+ if(loadedSchema<75 && raw && state.fields.checkerName){
+  let siteList=[];try{siteList=parent.MIN_WORKS_DOCUMENT_CONTEXT?.sites?.()||[]}catch(e){}
+  const own=siteList.find(s=>s.name===state.fields.projectName);
+  if(own&&own.manager!==state.fields.checkerName&&siteList.some(s=>s.manager===state.fields.checkerName)) state.fields.checkerName="";
+ }
  // 결재란은 목록에서만 고르므로, 목록에서 빠진 사람이 임시저장에 남아 있으면 비웁니다.
  ["authorName","reviewerName","safetyName","healthName","managerName"].forEach(k=>{if(state.fields[k]&&!APPROVAL_PEOPLE.includes(state.fields[k]))state.fields[k]="";});
  // v6 최초 진입 시 기존 1~전체공정 자동선택 상태만 해제한다.
@@ -6464,7 +6473,7 @@ function importJson(ev){
  state.fields.companyName=normalizeCompanyName(state.fields.companyName)||"(주)민커뮤니케이션";
  updateRevisionFromWriteDate(state.fields.writeDate||"");
 
- state.schemaVersion=74;
+ state.schemaVersion=75;
  migrateAndEnrichTrades();
  restoreFields();bindInputs();renderAll();
  setTimeout(async()=>{
@@ -6493,9 +6502,12 @@ window.MIN_WORKS_RISK_TOOL={
   print(){captureFields();saveLocal();renderAll();window.print()},
   validate(){const input=document.querySelector('[data-cover-field="projectName"]');if(input){input.required=true;return input.reportValidity()}return Boolean(String(state.fields.projectName||'').trim())},
   applyContext(site){if(!site)return;state.fields=state.fields||{};
-    /* 같은 현장에서 직접 고친 점검담당자는 두고, 그 밖에는 현장 담당자를 넣습니다. */
+    /* 같은 현장에서 직접 고친 점검담당자·작업기간은 두고, 그 밖에는 현장 정보를 넣습니다. */
     const f=state.fields,typed=f.projectName===site.name&&f.checkerName&&f.checkerName!==f.checkerLinked;
-    Object.assign(state.fields,{projectName:site.name||'',clientName:site.client||'',workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ '),checkerName:typed?f.checkerName:site.manager||'',checkerLinked:site.manager||''});restoreFields();clearTimeout(saveTimer);saveLocal();renderAll()}
+    const period=[f.workPeriodStart||'',f.workPeriodEnd||''].join('|'),sitePeriod=[site.start||'',site.end||''].join('|');
+    if(!(f.projectName===site.name&&period!=='|'&&period!==f.periodLinked))Object.assign(f,{workPeriodStart:site.start||'',workPeriodEnd:site.end||'',workPeriod:[site.start,site.end].filter(Boolean).join(' ~ ')});
+    f.periodLinked=sitePeriod;
+    Object.assign(state.fields,{projectName:site.name||'',clientName:site.client||'',checkerName:typed?f.checkerName:site.manager||'',checkerLinked:site.manager||''});restoreFields();clearTimeout(saveTimer);saveLocal();renderAll()}
 };
 window.MIN_WORKS_RISK_TOOL.applyContext(parent.MIN_WORKS_DOCUMENT_CONTEXT?.current?.());
 const minWorksResize=()=>{if(parent!==window)parent.postMessage({type:'minworks:risk-height',height:document.body.scrollHeight},location.origin==='null'?'*':location.origin)};
